@@ -60,7 +60,7 @@ def package_path() -> Generator[Path, None, None]:
         # Python reuses the stale package object and doesn't refresh its search path. Removing only these
         # entries enforces a clean import and prevents cross-test leakage / flakiness.
         for name in list(sys.modules.keys()):
-            if name == "example" or name.startswith("example."):
+            if name in {"example", "globpkg"} or name.startswith(("example.", "globpkg.")):
                 del sys.modules[name]
         yield Path(package_path)
 

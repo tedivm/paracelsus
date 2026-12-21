@@ -31,6 +31,98 @@ def test_graph_wildcard_import(package_path: Path):
     mermaid_assert(result.stdout)
 
 
+def test_graph_from_metadata(package_path: Path):
+    result = runner.invoke(
+        app,
+        ["graph", "example.core:metadata", "--python-dir", str(package_path)],
+    )
+
+    assert result.exit_code == 0, result.output
+    mermaid_assert(result.stdout)
+
+
+def test_graph_glob_import(package_path: Path):
+    result = runner.invoke(
+        app,
+        [
+            "graph",
+            "example.base:Base",
+            "--import-module",
+            "globpkg.*.models:*",
+            "--python-dir",
+            str(package_path),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "glob_alpha {" in result.stdout
+    assert "glob_beta {" in result.stdout
+    assert "glob_root {" not in result.stdout
+
+
+def test_graph_recursive_glob_import(package_path: Path):
+    result = runner.invoke(
+        app,
+        [
+            "graph",
+            "example.base:Base",
+            "--import-module",
+            "globpkg.**.models:*",
+            "--python-dir",
+            str(package_path),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "glob_alpha {" in result.stdout
+    assert "glob_beta {" in result.stdout
+    assert "glob_root {" in result.stdout
+
+
+def test_graph_dbml_format(package_path: Path):
+    result = runner.invoke(
+        app,
+        [
+            "graph",
+            "example.base:Base",
+            "--import-module",
+            "example.models",
+            "--python-dir",
+            str(package_path),
+            "--format",
+            "dbml",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Table users {" in result.stdout
+    assert "Ref: posts.author > users.id" in result.stdout
+    assert result.stdout.endswith("\n")
+    assert not result.stdout.endswith("\n\n")
+
+
+def test_inject_dbml_format(package_path: Path):
+    result = runner.invoke(
+        app,
+        [
+            "inject",
+            str(package_path / "README.md"),
+            "example.base:Base",
+            "--import-module",
+            "example.models",
+            "--python-dir",
+            str(package_path),
+            "--format",
+            "dbml",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    content = (package_path / "README.md").read_text()
+    assert "```dbml" in content
+    assert "Table users {" in content
+
+
 def test_graph_without_pyproject(package_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)
     result = runner.invoke(

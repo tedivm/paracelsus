@@ -1,9 +1,6 @@
-import re
 import sys
-from dataclasses import asdict
 from difflib import unified_diff
 from pathlib import Path
-from textwrap import dedent
 from typing import Annotated
 
 import typer
@@ -14,31 +11,14 @@ from paracelsus.config import (
     ColumnSorts,
     Formats,
     Layouts,
-    ParacelsusSettingsForGraph,
-    ParacelsusSettingsForInject,
 )
 
-from .graph import get_graph_string, transformers
-from .pyproject import get_pyproject_settings
+from . import api
+from .api import get_base_class
 
 app = typer.Typer()
 
-
-def get_base_class(base_class_path: str | None, base_from_config: str) -> str:
-    if base_class_path:
-        return base_class_path
-    if base_from_config:
-        return base_from_config
-
-    raise ValueError(
-        dedent(
-            """\
-        Either provide `--base-class-path` argument or define `base` in the pyproject.toml file:
-            [tool.paracelsus]
-            base = "example.base:Base"
-        """
-        )
-    )
+__all__ = ["app", "get_base_class", "graph", "inject", "version"]
 
 
 @app.command(help="Create the graph structure and print it to stdout.")
@@ -55,12 +35,12 @@ def graph(
     ] = None,
     base_class_path: Annotated[
         str | None,
-        typer.Argument(help="The SQLAlchemy base class used by the database to graph."),
+        typer.Argument(help="The SQLAlchemy base class or MetaData object used by the database to graph."),
     ] = None,
     import_module: Annotated[
         list[str] | None,
         typer.Option(
-            help="Module, typically an SQL Model, to import. Modules that end in :* will act as `from module import *`"
+            help="Module, typically an SQL Model, to import. Supports shell-style glob patterns. Modules that end in :* will act as `from module import *`"
         ),
     ] = None,
     exclude_tables: Annotated[
@@ -121,27 +101,19 @@ def graph(
         ),
     ] = None,
 ):
-    config_path = config if config is not None else Path.cwd() / "pyproject.toml"
-    settings = get_pyproject_settings(config_file=config_path)
-
-    graph_settings = ParacelsusSettingsForGraph(
-        base_class_path=get_base_class(base_class_path, settings.base),
-        import_module=(import_module or []) + settings.imports,
-        include_tables=set((include_tables or []) + settings.include_tables),
-        exclude_tables=set((exclude_tables or []) + settings.exclude_tables),
-        python_dir=python_dir or [],
+    graph_string = api.graph(
+        base_class_path,
+        config=config,
+        import_module=import_module,
+        exclude_tables=exclude_tables,
+        include_tables=include_tables,
+        python_dir=python_dir,
         format=format,
-        column_sort=column_sort if column_sort is not None else settings.column_sort,
-        omit_comments=omit_comments if omit_comments is not None else settings.omit_comments,
-        max_enum_members=max_enum_members if max_enum_members is not None else settings.max_enum_members,
+        column_sort=column_sort,
+        omit_comments=omit_comments,
+        max_enum_members=max_enum_members,
         layout=layout,
-        type_parameter_delimiter=type_parameter_delimiter
-        if type_parameter_delimiter is not None
-        else settings.type_parameter_delimiter,
-    )
-
-    graph_string = get_graph_string(
-        **asdict(graph_settings),
+        type_parameter_delimiter=type_parameter_delimiter,
     )
     typer.echo(graph_string, nl=not graph_string.endswith("\n"))
 
@@ -160,7 +132,7 @@ def inject(
     ],
     base_class_path: Annotated[
         str | None,
-        typer.Argument(help="The SQLAlchemy base class used by the database to graph."),
+        typer.Argument(help="The SQLAlchemy base class or MetaData object used by the database to graph."),
     ] = None,
     config: Annotated[
         Path | None,
@@ -183,7 +155,7 @@ def inject(
     import_module: Annotated[
         list[str] | None,
         typer.Option(
-            help="Module, typically an SQL Model, to import. Modules that end in :* will act as `from module import *`"
+            help="Module, typically an SQL Model, to import. Supports shell-style glob patterns. Modules that end in :* will act as `from module import *`"
         ),
     ] = None,
     exclude_tables: Annotated[
@@ -251,54 +223,26 @@ def inject(
         ),
     ] = None,
 ):
-    config_path = config if config is not None else Path.cwd() / "pyproject.toml"
-    settings = get_pyproject_settings(config_file=config_path)
-
-    inject_settings = ParacelsusSettingsForInject(
-        graph_settings=ParacelsusSettingsForGraph(
-            base_class_path=get_base_class(base_class_path, settings.base),
-            import_module=(import_module or []) + settings.imports,
-            include_tables=set((include_tables or []) + settings.include_tables),
-            exclude_tables=set((exclude_tables or []) + settings.exclude_tables),
-            python_dir=python_dir or [],
-            format=format,
-            column_sort=column_sort if column_sort is not None else settings.column_sort,
-            omit_comments=omit_comments if omit_comments is not None else settings.omit_comments,
-            max_enum_members=max_enum_members if max_enum_members is not None else settings.max_enum_members,
-            layout=layout,
-            type_parameter_delimiter=type_parameter_delimiter
-            if type_parameter_delimiter is not None
-            else settings.type_parameter_delimiter,
-        ),
-        file=file,
+    old_content, new_content = api._prepare_injection(
+        file,
+        base_class_path,
+        config=config,
         replace_begin_tag=replace_begin_tag,
         replace_end_tag=replace_end_tag,
-        check=check,
+        import_module=import_module,
+        exclude_tables=exclude_tables,
+        include_tables=include_tables,
+        python_dir=python_dir,
+        format=format,
+        column_sort=column_sort,
+        omit_comments=omit_comments,
+        max_enum_members=max_enum_members,
+        layout=layout,
+        type_parameter_delimiter=type_parameter_delimiter,
     )
-
-    # Generate Graph
-    graph = get_graph_string(
-        **asdict(inject_settings.graph_settings),
-    )
-
-    comment_format = transformers[inject_settings.graph_settings.format].comment_format  # type: ignore
-
-    # Convert Graph to Injection String
-    graph_piece = f"""{inject_settings.replace_begin_tag}
-```{comment_format}
-{graph}
-```
-{inject_settings.replace_end_tag}"""
-
-    # Get content from current file.
-    old_content = inject_settings.file.read_text()
-
-    # Replace old content with newly generated content.
-    pattern = re.escape(inject_settings.replace_begin_tag) + "(.*)" + re.escape(inject_settings.replace_end_tag)
-    new_content = re.sub(pattern, graph_piece, old_content, flags=re.MULTILINE | re.DOTALL)
 
     # Return result depends on whether we're in check mode.
-    if inject_settings.check:
+    if check:
         if new_content == old_content:
             # If content is the same then we passed the test.
             typer.echo("No changes detected.")
@@ -322,7 +266,7 @@ def inject(
             sys.exit(1)
     else:
         # Dump newly generated contents back to file.
-        inject_settings.file.write_text(new_content)
+        file.write_text(new_content)
 
 
 @app.command(help="Display the current installed version of paracelsus.")

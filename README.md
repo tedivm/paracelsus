@@ -9,23 +9,28 @@ Paracelsus generates Entity Relationship Diagrams by reading your SQLAlchemy mod
     - [Running with uvx](#running-with-uvx)
     - [Basic CLI Usage](#basic-cli-usage)
     - [Importing Models](#importing-models)
+    - [Module Globbing](#module-globbing)
+    - [SQLAlchemy Core](#sqlalchemy-core)
     - [Include or Exclude tables](#include-or-exclude-tables)
     - [Specify Column Sort Order](#specify-column-sort-order)
     - [Omit Comments](#omit-comments)
     - [Type Parameter Delimiter](#type-parameter-delimiter)
     - [Generate Mermaid Diagrams](#generate-mermaid-diagrams)
     - [Inject Mermaid Diagrams](#inject-mermaid-diagrams)
+    - [Generate DBML](#generate-dbml)
     - [Creating Images](#creating-images)
     - [pyproject.toml](#pyprojecttoml)
     - [Alternative config files](#alternative-config-files)
+    - [Programmatic API](#programmatic-api)
   - [Sponsorship](#sponsorship)
 
 ## Features
 
 - ERDs can be injected into documentation as [Mermaid Diagrams](https://mermaid.js.org/).
 - Paracelsus can be run in CICD to check that databases are up to date.
-- ERDs can be created as files in either [Dot](https://graphviz.org/doc/info/lang.html) or Mermaid format.
+- ERDs can be created as files in [Dot](https://graphviz.org/doc/info/lang.html), [Mermaid](https://mermaid.js.org/), or [DBML](https://dbml.dbdiagram.io/) format.
 - DOT files can be used to generate SVG or PNG files, or edited in [GraphViz](https://graphviz.org/) or other editors.
+- SQLAlchemy Core `MetaData` objects and distributed model packages are supported.
 
 ## Usage
 
@@ -86,6 +91,49 @@ This is equivalent to running this style of python import:
 ```python
 from example_app.models import *
 ```
+
+### Module Globbing
+
+The `--import-module` option also accepts shell-style glob patterns, making it possible to import models spread across multiple packages without listing every module. Patterns are resolved against the current directory and any `--python-dir` paths.
+
+```bash
+paracelsus graph example_app.models.base:Base \
+  --import-module "src.domains.*.models:*"
+```
+
+Supported wildcards include `*`, `?`, `[abc]`/`[a-z]`, and recursive `**` segments:
+
+```bash
+# Recursively import every models module under src/domains
+paracelsus graph example_app.models.base:Base \
+  --import-module "src.domains.**.models:*"
+```
+
+### SQLAlchemy Core
+
+Paracelsus also works with SQLAlchemy Core, where tables are defined against a `MetaData` object instead of a declarative base. Point the target at the `MetaData` object directly and Paracelsus will use it as-is.
+
+```python
+# example_app/tables.py
+import sqlalchemy as sa
+
+metadata = sa.MetaData()
+
+users = sa.Table(
+    "users",
+    metadata,
+    sa.Column("id", sa.Uuid, primary_key=True),
+    sa.Column("display_name", sa.String(100)),
+)
+```
+
+Then point Paracelsus at the `MetaData` object:
+
+```bash
+paracelsus graph example_app.tables:metadata
+```
+
+Importing the module that defines the `MetaData` is enough to register its tables, so `--import-module` is only needed for tables defined elsewhere. The `base` setting in `pyproject.toml` accepts a `MetaData` target in the same way.
 
 ### Include or Exclude tables
 
@@ -250,6 +298,38 @@ The `--check` flag can be used to see if the command would make any changes. If 
 
 > paracelsus inject db/README.md example_app.models.base:Base --import-module "example_app.models:*" --check
 
+### Generate DBML
+
+Pass `--format dbml` to produce [DBML](https://dbml.dbdiagram.io/docs/) for tools such as dbdiagram.io and dbdocs.io:
+
+```bash
+paracelsus graph example_app.models.base:Base \
+  --import-module "example_app.models:*" \
+  --format dbml
+```
+
+This outputs `Table` definitions with primary key, nullability, uniqueness, and note settings, `Enum` definitions for SQLAlchemy enum columns, and `Ref:` relationships:
+
+```dbml
+Table users {
+  id CHAR(32) [pk]
+  created DATETIME [not null]
+  display_name VARCHAR(100)
+}
+
+Table posts {
+  id CHAR(32) [pk]
+  author CHAR(32) [not null]
+  content TEXT
+  created DATETIME [not null]
+  live BOOLEAN [note: 'True if post is published']
+}
+
+Ref: posts.author > users.id
+```
+
+`--format dbml` also works with `inject` to embed DBML in a markdown code fence.
+
 ### Creating Images
 
 GraphViz has a command line tool named [dot](https://graphviz.org/doc/info/command.html) that can be used to turn `dot` graphs into images.
@@ -303,6 +383,29 @@ paracelsus graph --config path/to/alternative_pyproject.toml
 ```
 
 This file does not need to be named `pyproject.toml`, as long as it is a valid TOML file and contains a `[tool.paracelsus]` section.
+
+### Programmatic API
+
+For use from Python code without Typer, import the functions from `paracelsus.api`:
+
+```python
+from pathlib import Path
+
+from paracelsus.api import graph, inject
+
+diagram = graph(
+    "example_app.models.base:Base",
+    import_module=["example_app.models:*"],
+)
+
+changed = inject(
+    Path("docs/database.md"),
+    "example_app.models.base:Base",
+    import_module=["example_app.models:*"],
+)
+```
+
+`graph()` returns the generated diagram string. `inject()` writes the updated markdown file and returns `True` when the content changed; pass `check=True` to perform a dry run without writing. Both functions default to the current directory's `pyproject.toml` when present and accept the same options as the CLI.
 
 ## Sponsorship
 
