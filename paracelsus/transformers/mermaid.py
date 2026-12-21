@@ -1,7 +1,6 @@
 import logging
 import re
 import textwrap
-from typing import Optional
 
 import sqlalchemy
 from sqlalchemy.sql.schema import Column, MetaData, Table
@@ -44,7 +43,7 @@ class Mermaid:
     column_sort: str
     omit_comments: bool
     max_enum_members: int
-    layout: Optional[Layouts]
+    layout: Layouts | None
     type_parameter_delimiter: str
 
     def __init__(
@@ -53,14 +52,14 @@ class Mermaid:
         column_sort: str,
         omit_comments: bool = False,
         max_enum_members: int = 0,
-        layout: Optional[Layouts] = None,
+        layout: Layouts | None = None,
         type_parameter_delimiter: str = "-",
     ) -> None:
         self.metadata = metaclass
         self.column_sort = column_sort
         self.omit_comments = omit_comments
         self.max_enum_members = max_enum_members
-        self.layout: Optional[Layouts] = layout
+        self.layout: Layouts | None = layout
 
         # Validate delimiter doesn't contain commas or spaces
         if "," in type_parameter_delimiter or " " in type_parameter_delimiter:
@@ -181,5 +180,4 @@ class Mermaid:
                 if len(column.foreign_keys) > 0:
                     output += self._relationships(column)
 
-        return output
         return output

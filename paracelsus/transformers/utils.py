@@ -1,5 +1,5 @@
-from sqlalchemy.sql.schema import Column, UniqueConstraint
 from sqlalchemy.sql import ColumnCollection
+from sqlalchemy.sql.schema import Column, UniqueConstraint
 
 
 def key_based_column_sort(column: Column) -> str:

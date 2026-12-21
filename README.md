@@ -6,6 +6,7 @@ Paracelsus generates Entity Relationship Diagrams by reading your SQLAlchemy mod
   - [Features](#features)
   - [Usage](#usage)
     - [Installation](#installation)
+    - [Running with uvx](#running-with-uvx)
     - [Basic CLI Usage](#basic-cli-usage)
     - [Importing Models](#importing-models)
     - [Include or Exclude tables](#include-or-exclude-tables)
@@ -36,6 +37,16 @@ The paracelsus package should be installed in the same environment as your code,
 pip install paracelsus
 ```
 
+### Running with uvx
+
+If you have [uv](https://docs.astral.sh/uv/) installed, you can run paracelsus without installing it:
+
+```bash
+uvx paracelsus graph example_app.models.base:Base --import-module "example_app.models:*"
+```
+
+This installs paracelsus into a temporary, isolated environment and runs it.
+
 ### Basic CLI Usage
 
 Paracelsus is primarily a CLI application.
@@ -64,7 +75,7 @@ paracelsus graph example_app.models.base:Base \
   --import-module "example_app.models.comments"
 ```
 
-The `:*` modify can be used to specify that a wild card import should be used. Make sure to wrap the module name in quotes when using this to prevent shell expansion.
+The `:*` modifier can be used to specify that a wild card import should be used. Make sure to wrap the module name in quotes when using this to prevent shell expansion.
 
 ```bash
 paracelsus graph example_app.models.base:Base --import-module "example_app.models:*"
@@ -256,7 +267,7 @@ To create a PNG file:
 
 ### pyproject.toml
 
-Some of the settings for your project can be saved directly in the `pyprojects.toml` file of your project.
+Some of the settings for your project can be saved directly in the `pyproject.toml` file of your project.
 
 ```toml
 [tool.paracelsus]

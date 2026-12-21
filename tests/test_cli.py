@@ -21,8 +21,18 @@ def test_graph(package_path: Path):
     mermaid_assert(result.stdout)
 
 
+def test_graph_wildcard_import(package_path: Path):
+    result = runner.invoke(
+        app,
+        ["graph", "example.base:Base", "--import-module", "example.models:*", "--python-dir", str(package_path)],
+    )
+
+    assert result.exit_code == 0
+    mermaid_assert(result.stdout)
+
+
 @pytest.mark.parametrize("column_sort_arg", ["key-based", "preserve-order"])
-def test_graph_column_sort(package_path: Path, column_sort_arg: Literal["key-based"] | Literal["preserve-order"]):
+def test_graph_column_sort(package_path: Path, column_sort_arg: Literal["key-based", "preserve-order"]):
     result = runner.invoke(
         app,
         [
@@ -117,7 +127,7 @@ def test_inject(package_path: Path):
 
 
 @pytest.mark.parametrize("column_sort_arg", ["key-based", "preserve-order"])
-def test_inject_column_sort(package_path: Path, column_sort_arg: Literal["key-based"] | Literal["preserve-order"]):
+def test_inject_column_sort(package_path: Path, column_sort_arg: Literal["key-based", "preserve-order"]):
     result = runner.invoke(
         app,
         [

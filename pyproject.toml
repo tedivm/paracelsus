@@ -1,9 +1,9 @@
 [build-system]
 build-backend = "setuptools.build_meta"
-requires = ["setuptools>=67.0", "setuptools_scm[toml]>=7.1"]
+requires = ["setuptools>=77.0", "setuptools_scm[toml]>=7.1"]
 
 [project]
-authors = [{"name" = "Robert Hafner"}]
+authors = [{ "name" = "Robert Hafner" }]
 dependencies = [
   "pydot >= 3.0, < 5.0",
   "packaging",
@@ -13,9 +13,10 @@ dependencies = [
 ]
 description = "Visualize SQLAlchemy Databases using Mermaid or Dot Diagrams."
 dynamic = ["version"]
-license = {"file" = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 name = "paracelsus"
-readme = {file = "README.md", content-type = "text/markdown"}
+readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">= 3.10"
 
 [project.optional-dependencies]
@@ -40,14 +41,12 @@ paracelsus = "paracelsus.cli:app"
 exclude = [".venv", "./paracelsus/_version.py"]
 line-length = 120
 
-[tool.setuptools.dynamic]
-readme = {file = ["README.md"]}
-
 [tool.setuptools.package-data]
 paracelsus = ["py.typed"]
 
 [tool.setuptools.packages.find]
-exclude = ["tests*", "docs*"]
+exclude = ["tests*", "docs*", "scripts*", "build*"]
+namespaces = false
 
 [tool.setuptools_scm]
 fallback_version = "0.0.0-dev"

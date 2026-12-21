@@ -1,5 +1,5 @@
 import logging
-from typing import ClassVar, Optional
+from typing import ClassVar
 
 from sqlalchemy.sql.schema import MetaData, Table
 
@@ -20,13 +20,13 @@ class Dot:
         metaclass: MetaData,
         column_sort: str,
         omit_comments: bool = False,
-        layout: Optional[Layouts] = None,
+        layout: Layouts | None = None,
     ) -> None:
         self.metadata: MetaData = metaclass
         self.graph: PydotDot = PydotDot("database", graph_type="graph")
         self.column_sort: str = column_sort
         self.omit_comments: bool = omit_comments
-        self.layout: Optional[Layouts] = layout
+        self.layout: Layouts | None = layout
 
         for table in self.metadata.tables.values():
             node = Node(name=table.name)
@@ -68,7 +68,7 @@ class Dot:
         column_output = ""
         columns = sort_columns(table_columns=table.columns, column_sort=self.column_sort)
         for column in columns:
-            attributes = set([])
+            attributes = set()
             if column.primary_key:
                 attributes.add("Primary Key")
 

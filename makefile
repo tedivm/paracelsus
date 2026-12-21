@@ -58,8 +58,8 @@ pre-commit:
 chores: ruff_fixes black_fixes dapperdata_fixes tomlsort_fixes
 
 .PHONY: ruff_fixes
-ruff_fix:
-	$(PYTHON) -m ruff . --fix
+ruff_fixes:
+	$(PYTHON) -m ruff check . --fix
 
 .PHONY: black_fixes
 black_fixes:

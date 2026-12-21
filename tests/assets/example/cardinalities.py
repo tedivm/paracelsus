@@ -1,13 +1,14 @@
 """Contains example SQLAlchemy models demonstrating various cardinality relationships."""
 
+from typing import ClassVar
 from uuid import UUID
 
 from sqlalchemy import ForeignKey, UniqueConstraint, Uuid
-from sqlalchemy.orm import Mapped, DeclarativeBase, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
-    __table_args__ = {"schema": "some_schema"}
+    __table_args__: ClassVar[dict[str, str]] = {"schema": "some_schema"}
 
 
 class Bar(Base):

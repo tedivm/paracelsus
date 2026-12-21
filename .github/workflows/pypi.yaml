@@ -10,7 +10,7 @@ on:
 
 env:
   PUBLISH_TO_PYPI: true
-  SETUOTOOLS_SCM_DEBUG: 1
+  SETUPTOOLS_SCM_DEBUG: 1
 
 jobs:
   pypi:
@@ -18,12 +18,12 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version-file: .python-version
 
