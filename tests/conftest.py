@@ -91,9 +91,9 @@ def mermaid_full_string_preseve_column_sort() -> str:
     DATETIME created
   }
 
-  posts ||--o{ comments : post
-  users ||--o{ comments : author
-  users ||--o{ posts : author
+  posts |o--o{ comments : post
+  users ||--|{ comments : author
+  users ||--|{ posts : author
 """
 
 
@@ -118,7 +118,7 @@ posts [label=<
         <tr><td align="left">TEXT</td><td align="left">content</td><td></td></tr>
     </table>
 >, shape=none, margin=0];
-users -- posts [label=author, dir=both, arrowhead=crow, arrowtail=none];
+users -- posts [label=author, dir=both, arrowhead=crowtee, arrowtail=teetee];
 comments [label=<
     <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
         <tr><td colspan="3" bgcolor="lightblue"><b>comments</b></td></tr>
@@ -130,8 +130,8 @@ comments [label=<
         <tr><td align="left">TEXT</td><td align="left">content</td><td></td></tr>
     </table>
 >, shape=none, margin=0];
-posts -- comments [label=post, dir=both, arrowhead=crow, arrowtail=none];
-users -- comments [label=author, dir=both, arrowhead=crow, arrowtail=none];
+posts -- comments [label=post, dir=both, arrowhead=crowodot, arrowtail=teeodot];
+users -- comments [label=author, dir=both, arrowhead=crowtee, arrowtail=teetee];
 }
 """
 
@@ -167,7 +167,7 @@ def fixture_expected_mermaid_smaller_graph() -> str:
             VARCHAR(100) display_name "nullable"
           }
         
-          users ||--o{ posts : author
+          users ||--|{ posts : author
         
         ```
         <!-- END_SQLALCHEMY_DOCS -->
@@ -214,9 +214,9 @@ def fixture_expected_mermaid_complete_graph() -> str:
             VARCHAR(100) display_name "nullable"
           }
         
-          posts ||--o{ comments : post
-          users ||--o{ comments : author
-          users ||--o{ posts : author
+          posts |o--o{ comments : post
+          users ||--|{ comments : author
+          users ||--|{ posts : author
         
         ```
         <!-- END_SQLALCHEMY_DOCS -->
@@ -255,9 +255,9 @@ def fixture_expected_mermaid_cardinalities_graph() -> str:
             VARCHAR boop
           }
 
-          bar ||--o| foo : bar_id
-          baz ||--o| foo : baz_id
-          beep ||--o{ foo : beep_id
+          bar ||--|| foo : bar_id
+          baz ||--|| foo : baz_id
+          beep ||--|{ foo : beep_id
 
         ```
         <!-- END_SQLALCHEMY_DOCS -->

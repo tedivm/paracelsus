@@ -3,6 +3,7 @@ import re
 import textwrap
 
 import sqlalchemy
+from sqlalchemy.exc import NoReferencedColumnError, NoReferencedTableError
 from sqlalchemy.sql.schema import Column, MetaData, Table
 
 from paracelsus.config import Layouts
@@ -13,28 +14,41 @@ logger = logging.getLogger(__name__)
 
 
 def sanitize_type_for_mermaid(type_str: str, delimiter: str = "-") -> str:
-    """Replace commas in type parameters with a delimiter for Mermaid compatibility.
+    """Replace commas and whitespace in type strings with a delimiter for Mermaid compatibility.
 
     Args:
-        type_str: The type string to sanitize (e.g., "NUMERIC(10, 2)")
-        delimiter: The delimiter to use instead of commas (default: "-")
+        type_str: The type string to sanitize (e.g., "NUMERIC(10, 2)" or "DOUBLE PRECISION")
+        delimiter: The delimiter to use instead of commas and spaces (default: "-")
 
     Returns:
-        Sanitized type string (e.g., "NUMERIC(10-2)")
+        Sanitized type string (e.g., "NUMERIC(10-2)" or "DOUBLE-PRECISION")
 
     Raises:
         ValueError: If delimiter contains comma or space characters
 
     Note:
-        Mermaid ER diagrams use commas as structural separators for attribute keys
-        (PK, FK, UK), so commas in type parameters break the parser. This function
-        replaces commas with a safe delimiter. See GitHub issue #51.
+        Mermaid ER diagrams use commas and whitespace as structural separators, so these
+        characters in type strings break the parser. This function replaces commas
+        (including surrounding whitespace) and remaining whitespace with a safe delimiter.
+        See GitHub issues #51 and #64.
     """
     if "," in delimiter or " " in delimiter:
         raise ValueError(f"Type parameter delimiter cannot contain commas or spaces, got: {delimiter!r}")
 
-    # Replace commas (with optional surrounding spaces) in parentheses with delimiter
-    return re.sub(r"\(([^)]*),\s*([^)]*)\)", rf"(\1{delimiter}\2)", str(type_str))
+    sanitized = re.sub(r"\s*,\s*", delimiter, str(type_str))
+    return re.sub(r"\s+", delimiter, sanitized)
+
+
+def _mermaid_left_cardinality(*, nullable: bool, unique: bool) -> str:
+    if unique:
+        return "|o" if nullable else "||"
+    return "}o" if nullable else "}|"
+
+
+def _mermaid_right_cardinality(*, nullable: bool, unique: bool) -> str:
+    if unique:
+        return "o|" if nullable else "||"
+    return "o{" if nullable else "|{"
 
 
 class Mermaid:
@@ -131,34 +145,32 @@ class Mermaid:
 
         column_name = column.name
         right_table = column.table.name
-
-        if is_unique(column):
-            right_operand = "o|"
-        else:
-            right_operand = "o{"
+        right_operand = _mermaid_right_cardinality(nullable=bool(column.nullable), unique=is_unique(column))
 
         for foreign_key in column.foreign_keys:
-            key_parts = foreign_key.target_fullname.split(".")
-            left_table = ".".join(key_parts[:-1])
-            left_column = key_parts[-1]
-            left_operand = ""
-
-            # We don't add the connection to the fk table if the latter
-            # is not included in our graph.
-            if left_table not in self.metadata.tables:
+            try:
+                lcolumn = foreign_key.column
+            except (NoReferencedColumnError, NoReferencedTableError):
+                target_table = foreign_key.target_fullname.rsplit(".", 1)[0]
                 logger.warning(
-                    f"Table '{right_table}.{column_name}' is a foreign key to '{left_table}' "
+                    f"Table '{column.table.fullname}.{column_name}' is a foreign key to '{target_table}' "
                     "which is not included in the graph, skipping the connection."
                 )
                 continue
 
-            lcolumn = self.metadata.tables[left_table].columns[left_column]
-            if is_unique(lcolumn):
-                left_operand = "||"
-            else:
-                left_operand = "}o"
+            left_table = lcolumn.table
 
-            output += f"  {left_table.split('.')[-1]} {left_operand}--{right_operand} {right_table} : {column_name}\n"
+            # We don't add the connection to the fk table if the latter
+            # is not included in our graph.
+            if left_table.key not in self.metadata.tables:
+                logger.warning(
+                    f"Table '{column.table.fullname}.{column_name}' is a foreign key to '{left_table.fullname}' "
+                    "which is not included in the graph, skipping the connection."
+                )
+                continue
+
+            left_operand = _mermaid_left_cardinality(nullable=bool(column.nullable), unique=is_unique(lcolumn))
+            output += f"  {left_table.name} {left_operand}--{right_operand} {right_table} : {column_name}\n"
         return output
 
     def __str__(self) -> str:

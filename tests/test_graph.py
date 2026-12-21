@@ -34,7 +34,7 @@ def test_get_graph_string_with_exclude(package_path):
     assert "comments {" not in graph_string
     assert "posts {" in graph_string
     assert "users {" in graph_string
-    assert "users ||--o{ posts" in graph_string
+    assert "users ||--|{ posts" in graph_string
 
     # Excluding a table to which another table holds a foreign key will raise an error.
     graph_string = get_graph_string(
@@ -47,7 +47,7 @@ def test_get_graph_string_with_exclude(package_path):
         column_sort="key-based",
     )
     assert "posts {" in graph_string
-    assert "users ||--o{ posts" not in graph_string
+    assert "users ||--|{ posts" not in graph_string
 
 
 def test_get_graph_string_with_include(package_path):
@@ -64,7 +64,7 @@ def test_get_graph_string_with_include(package_path):
     assert "comments {" not in graph_string
     assert "posts {" in graph_string
     assert "users {" in graph_string
-    assert "users ||--o{ posts" in graph_string
+    assert "users ||--|{ posts" in graph_string
 
     # Including a table that holds a foreign key to a non-existing table will keep
     # the table but skip the connection.
@@ -78,7 +78,34 @@ def test_get_graph_string_with_include(package_path):
         format="mermaid",
     )
     assert "posts {" in graph_string
-    assert "users ||--o{ posts" not in graph_string
+    assert "users ||--|{ posts" not in graph_string
+
+
+def test_get_graph_string_with_schema(package_path):
+    """Schema-qualified foreign keys resolve to the correct tables (issue #58)."""
+    mermaid = get_graph_string(
+        base_class_path="example.schema:Base",
+        import_module=["example.schema"],
+        include_tables=set(),
+        exclude_tables=set(),
+        python_dir=[package_path],
+        format="mermaid",
+        column_sort="key-based",
+    )
+    assert "foo ||--|{ bar : foo_id" in mermaid
+
+    dot = get_graph_string(
+        base_class_path="example.schema:Base",
+        import_module=["example.schema"],
+        include_tables=set(),
+        exclude_tables=set(),
+        python_dir=[package_path],
+        format="dot",
+        column_sort="key-based",
+    )
+    assert "foo -- bar" in dot
+    assert "arrowhead=crowtee" in dot
+    assert "arrowtail=teetee" in dot
 
 
 @pytest.mark.parametrize("layout_arg", ["dagre", "elk"])

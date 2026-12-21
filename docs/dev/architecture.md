@@ -287,7 +287,7 @@ sequenceDiagram
 - **Framework:** pytest with pytest-cov and pytest-pretty
 - **Test locations:** `tests/`, `tests/transformers/`
 - **Run command:** `make pytest` (with coverage), `make tests` (full suite with linting)
-- **Coverage:** ~57 tests across CLI, graph, pyproject, and transformer modules
+- **Coverage:** ~65 tests across CLI, graph, pyproject, and transformer modules
 - **Test utilities:** `tests/utils.py` provides `mermaid_assert()`, `dot_assert()`, `_assert_dot_edge()`, `trailing_newline_assert()`
 - **Fixtures:** `tests/conftest.py` provides `metaclass` (SQLAlchemy metadata) and `package_path` (temp dir with test assets)
 - **pydot compatibility:** Tested against both v3 and v4 in CI (5 Python versions × 2 pydot versions = 10 jobs)
@@ -322,7 +322,7 @@ sequenceDiagram
 
 - **Column sorting:** Primary keys first (`01_` prefix), then foreign keys (`02_`), then remaining columns alphabetically (`03_`) — or preserve declaration order
 - **Uniqueness:** A column is unique if it is a PK, has `unique=True`, or is the sole member of a `UniqueConstraint` (multi-column constraints do not confer uniqueness on individual columns)
-- **Cardinality rendering:** `||` / `}o` for Mermaid; crow's foot arrows for DOT
+- **Cardinality rendering:** Relationship markers account for foreign-key nullability and uniqueness: `||`, `|o`, `}|`, `}o` on the left and `||`, `o|`, `|{`, `o{` on the right for Mermaid; equivalent crow's-foot/tee/odot arrows for DOT
 - **Type sanitization:** Commas in type parameters (e.g., `NUMERIC(10, 2)`) are replaced with a configurable delimiter to avoid breaking Mermaid's parser
 - **Enum display:** Configurable via `max_enum_members`; `0` hides all, `N` shows up to N values with `...` truncation
 - **Error handling:** `ValueError` for invalid input; `logging.warning` for non-critical issues (e.g., FK to excluded table); no formal error code enumeration

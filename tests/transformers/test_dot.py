@@ -1,6 +1,9 @@
+import sqlalchemy
+from sqlalchemy import Column, MetaData, Table
+
 from paracelsus.transformers.dot import Dot
 
-from ..utils import dot_assert
+from ..utils import _assert_dot_edge, dot_assert
 
 
 def test_dot(metaclass):
@@ -22,3 +25,40 @@ def test_dot_column_sort_preserve_order(metaclass):
     assert graph_string.index("users") < graph_string.index("id")
     assert graph_string.index("id") < graph_string.index("display_name")
     assert graph_string.index("display_name") < graph_string.index("created")
+
+
+def test_dot_relationship_cardinality_and_ordinality():
+    """Dot edge arrows reflect foreign-key nullability and uniqueness (issue #62)."""
+    metadata = MetaData()
+    Table("users", metadata, Column("id", sqlalchemy.Uuid, primary_key=True))
+    Table(
+        "postsrequired",
+        metadata,
+        Column("id", sqlalchemy.Uuid, primary_key=True),
+        Column("author", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), nullable=False),
+    )
+    Table(
+        "postsoptional",
+        metadata,
+        Column("id", sqlalchemy.Uuid, primary_key=True),
+        Column("author", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), nullable=True),
+    )
+    Table(
+        "postsrequnique",
+        metadata,
+        Column("id", sqlalchemy.Uuid, primary_key=True),
+        Column("author", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), nullable=False, unique=True),
+    )
+    Table(
+        "postsoptunique",
+        metadata,
+        Column("id", sqlalchemy.Uuid, primary_key=True),
+        Column("author", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), nullable=True, unique=True),
+    )
+
+    output = str(Dot(metaclass=metadata, column_sort="key-based"))
+
+    _assert_dot_edge(output, "users", "postsrequired", "author", "crowtee", "teetee")
+    _assert_dot_edge(output, "users", "postsoptional", "author", "crowodot", "teeodot")
+    _assert_dot_edge(output, "users", "postsrequnique", "author", "teetee", "teetee")
+    _assert_dot_edge(output, "users", "postsoptunique", "author", "teeodot", "teeodot")

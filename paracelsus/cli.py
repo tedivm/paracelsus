@@ -44,17 +44,15 @@ def get_base_class(base_class_path: str | None, base_from_config: str) -> str:
 @app.command(help="Create the graph structure and print it to stdout.")
 def graph(
     config: Annotated[
-        Path,
+        Path | None,
         typer.Option(
-            help="Path to a pyproject.toml file to load configuration from.",
+            help="Path to a pyproject.toml file to load configuration from. Defaults to ./pyproject.toml if present.",
             file_okay=True,
             dir_okay=False,
             resolve_path=True,
             exists=True,
-            default_factory=lambda: Path.cwd() / "pyproject.toml",
-            show_default=str(Path.cwd() / "pyproject.toml"),
         ),
-    ],
+    ] = None,
     base_class_path: Annotated[
         str | None,
         typer.Argument(help="The SQLAlchemy base class used by the database to graph."),
@@ -123,7 +121,8 @@ def graph(
         ),
     ] = None,
 ):
-    settings = get_pyproject_settings(config_file=config)
+    config_path = config if config is not None else Path.cwd() / "pyproject.toml"
+    settings = get_pyproject_settings(config_file=config_path)
 
     graph_settings = ParacelsusSettingsForGraph(
         base_class_path=get_base_class(base_class_path, settings.base),
@@ -149,18 +148,6 @@ def graph(
 
 @app.command(help="Create a graph and inject it as a code field into a markdown file.")
 def inject(
-    config: Annotated[
-        Path,
-        typer.Option(
-            help="Path to a pyproject.toml file to load configuration from.",
-            file_okay=True,
-            dir_okay=False,
-            resolve_path=True,
-            exists=True,
-            default_factory=lambda: Path.cwd() / "pyproject.toml",
-            show_default=str(Path.cwd() / "pyproject.toml"),
-        ),
-    ],
     file: Annotated[
         Path,
         typer.Argument(
@@ -174,6 +161,16 @@ def inject(
     base_class_path: Annotated[
         str | None,
         typer.Argument(help="The SQLAlchemy base class used by the database to graph."),
+    ] = None,
+    config: Annotated[
+        Path | None,
+        typer.Option(
+            help="Path to a pyproject.toml file to load configuration from. Defaults to ./pyproject.toml if present.",
+            file_okay=True,
+            dir_okay=False,
+            resolve_path=True,
+            exists=True,
+        ),
     ] = None,
     replace_begin_tag: Annotated[
         str,
@@ -254,7 +251,8 @@ def inject(
         ),
     ] = None,
 ):
-    settings = get_pyproject_settings(config_file=config)
+    config_path = config if config is not None else Path.cwd() / "pyproject.toml"
+    settings = get_pyproject_settings(config_file=config_path)
 
     inject_settings = ParacelsusSettingsForInject(
         graph_settings=ParacelsusSettingsForGraph(

@@ -147,9 +147,9 @@ By default, SQLAlchemy column comments are included in the generated mermaid dia
 
 ### Type Parameter Delimiter
 
-Some SQLAlchemy column types include parameters with commas, such as `NUMERIC(10, 2)` or `DECIMAL(8, 3)`. Since Mermaid's ER diagram parser uses commas as structural separators for attribute keys (PK, FK, UK), these commas can break diagram rendering.
+Some SQLAlchemy column types include parameters with commas, such as `NUMERIC(10, 2)` or `DECIMAL(8, 3)`, or contain spaces, such as `DOUBLE PRECISION`. Since Mermaid's ER diagram parser uses commas, spaces, and attribute keys (PK, FK, UK) as structural separators, these characters can break diagram rendering.
 
-Paracelsus automatically handles this by replacing commas in type parameters with a delimiter. By default, it uses a hyphen (`-`), converting `NUMERIC(10, 2)` to `NUMERIC(10-2)`.
+Paracelsus automatically handles this by replacing commas in type parameters and whitespace with a delimiter. By default, it uses a hyphen (`-`), converting `NUMERIC(10, 2)` to `NUMERIC(10-2)` and `DOUBLE PRECISION` to `DOUBLE-PRECISION`.
 
 You can customize this delimiter using the `--type-parameter-delimiter` option:
 
@@ -193,9 +193,9 @@ erDiagram
   BOOLEAN live "nullable"
  }
 
- users ||--o{ posts : author
- posts ||--o{ comments : post
- users ||--o{ comments : author
+ users ||--|{ posts : author
+ posts |o--o{ comments : post
+ users ||--|{ comments : author
 ```
 
 When run through a Mermaid viewer, such as the ones installed in the markdown viewers of many version control systems, this will turn into a graphic.
@@ -225,9 +225,9 @@ erDiagram
   BOOLEAN live "nullable"
  }
 
- users ||--o{ posts : author
- posts ||--o{ comments : post
- users ||--o{ comments : author
+ users ||--|{ posts : author
+ posts |o--o{ comments : post
+ users ||--|{ comments : author
 ```
 
 ### Inject Mermaid Diagrams
