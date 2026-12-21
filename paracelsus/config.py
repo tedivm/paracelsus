@@ -9,6 +9,7 @@ class Formats(str, Enum):
     mmd = "mmd"
     dot = "dot"
     gv = "gv"
+    dbml = "dbml"
 
 
 class ColumnSorts(str, Enum):

@@ -7,14 +7,17 @@ from pathlib import Path
 from sqlalchemy.schema import MetaData
 
 from .config import Layouts
+from .modules import expand_module_pattern, has_glob_pattern
+from .transformers.dbml import DBML
 from .transformers.dot import Dot
 from .transformers.mermaid import Mermaid
 
-transformers: dict[str, type[Mermaid | Dot]] = {
+transformers: dict[str, type[Mermaid | Dot | DBML]] = {
     "mmd": Mermaid,
     "mermaid": Mermaid,
     "dot": Dot,
     "gv": Dot,
+    "dbml": DBML,
 }
 
 
@@ -37,19 +40,25 @@ def get_graph_string(
     for dir in python_dir:
         sys.path.append(str(dir))
 
-    # Import the base class so the metadata class can be extracted from it.
-    # The metadata class is passed to the transformer.
-    module_path, class_name = base_class_path.split(":", 2)
+    # Import the target so the metadata can be extracted from it.
+    # The target may be a SQLAlchemy declarative base (use its `.metadata`) or a
+    # `MetaData` instance itself (SQLAlchemy Core), in which case it is used directly.
+    module_path, attribute_name = base_class_path.split(":", 2)
     base_module = importlib.import_module(module_path)
-    base_class = getattr(base_module, class_name)
-    metadata = base_class.metadata
+    target = getattr(base_module, attribute_name)
+    metadata = target if isinstance(target, MetaData) else target.metadata
 
     # The modules holding the model classes have to be imported to get put in the metaclass model registry.
     # These modules aren't actually used in any way, so they are discarded.
     # They are also imported in scope of this function to prevent namespace pollution.
-    for module in import_module:
-        # Modules with the `:*` suffix are treated as wildcard imports.
-        importlib.import_module(module.removesuffix(":*"))
+    for import_spec in import_module:
+        module_pattern = import_spec.removesuffix(":*")
+        if has_glob_pattern(module_pattern):
+            search_paths = [Path(entry or os.getcwd()) for entry in sys.path]
+            for matched_module in expand_module_pattern(module_pattern, search_paths):
+                importlib.import_module(matched_module)
+        else:
+            importlib.import_module(module_pattern)
 
     # Grab a transformer.
     if format not in transformers:
@@ -63,6 +72,8 @@ def get_graph_string(
 
     # Save the graph structure to string.
     # Note: type_parameter_delimiter only applies to Mermaid transformer
+    if format == "dbml":
+        return str(DBML(filtered_metadata, column_sort, omit_comments=omit_comments))
     if format in ["mermaid", "mmd"]:
         return str(
             Mermaid(

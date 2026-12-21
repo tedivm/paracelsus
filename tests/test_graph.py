@@ -81,6 +81,34 @@ def test_get_graph_string_with_include(package_path):
     assert "users ||--|{ posts" not in graph_string
 
 
+def test_get_graph_string_from_metadata(package_path):
+    """A target pointing directly at a MetaData object (SQLAlchemy Core) is used as-is."""
+    graph_string = get_graph_string(
+        base_class_path="example.core:metadata",
+        import_module=[],
+        include_tables=set(),
+        exclude_tables=set(),
+        python_dir=[package_path],
+        format="mermaid",
+        column_sort="key-based",
+    )
+    mermaid_assert(graph_string)
+
+
+def test_get_graph_string_dbml(package_path):
+    graph_string = get_graph_string(
+        base_class_path="example.base:Base",
+        import_module=["example.models"],
+        include_tables=set(),
+        exclude_tables=set(),
+        python_dir=[package_path],
+        format="dbml",
+        column_sort="key-based",
+    )
+    assert "Table users {" in graph_string
+    assert "Ref: posts.author > users.id" in graph_string
+
+
 def test_get_graph_string_with_schema(package_path):
     """Schema-qualified foreign keys resolve to the correct tables (issue #58)."""
     mermaid = get_graph_string(
