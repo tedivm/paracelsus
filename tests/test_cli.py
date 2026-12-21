@@ -31,6 +31,55 @@ def test_graph_wildcard_import(package_path: Path):
     mermaid_assert(result.stdout)
 
 
+def test_graph_without_pyproject(package_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(
+        app,
+        ["graph", "example.base:Base", "--import-module", "example.models", "--python-dir", str(package_path)],
+    )
+
+    assert result.exit_code == 0, result.output
+    mermaid_assert(result.stdout)
+
+
+def test_inject_without_pyproject(package_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(
+        app,
+        [
+            "inject",
+            str(package_path / "README.md"),
+            "example.base:Base",
+            "--import-module",
+            "example.models",
+            "--python-dir",
+            str(package_path),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    with open(package_path / "README.md") as fp:
+        mermaid_assert(fp.read())
+
+
+def test_graph_explicit_missing_config_fails(package_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(
+        app,
+        [
+            "graph",
+            "example.base:Base",
+            "--config",
+            str(tmp_path / "missing.toml"),
+            "--python-dir",
+            str(package_path),
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "does not exist" in result.output
+
+
 @pytest.mark.parametrize("column_sort_arg", ["key-based", "preserve-order"])
 def test_graph_column_sort(package_path: Path, column_sort_arg: Literal["key-based", "preserve-order"]):
     result = runner.invoke(

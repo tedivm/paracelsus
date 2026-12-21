@@ -120,7 +120,7 @@ def filter_metadata(
     include_tables: set[str],
 ) -> MetaData:
     """Create a subset of the metadata based on the tables to include."""
-    filtered_metadata = MetaData()
+    filtered_metadata = MetaData(schema=metadata.schema)
     for tablename, table in metadata.tables.items():
         if tablename in include_tables:
             if hasattr(table, "to_metadata"):

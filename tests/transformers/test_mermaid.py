@@ -1,8 +1,9 @@
 import sqlalchemy
 from sqlalchemy import Column, Enum, MetaData, Table
+from sqlalchemy.types import DOUBLE_PRECISION
 
 from paracelsus.config import Layouts
-from paracelsus.transformers.mermaid import Mermaid
+from paracelsus.transformers.mermaid import Mermaid, sanitize_type_for_mermaid
 
 from ..utils import mermaid_assert
 
@@ -200,3 +201,58 @@ def test_mermaid_invalid_delimiter_with_comma_and_space():
         assert False, "Should have raised ValueError"
     except ValueError as e:
         assert "cannot contain commas or spaces" in str(e)
+
+
+def test_mermaid_double_precision_type():
+    """Test that multi-word types are sanitized for Mermaid compatibility (issue #64)."""
+    metadata = MetaData()
+    table = Table(
+        "measurement",
+        metadata,
+        Column("id", sqlalchemy.Integer, primary_key=True),
+        Column("value", DOUBLE_PRECISION(), nullable=True),
+    )
+    mermaid = Mermaid(metaclass=metadata, column_sort="key-based")
+    column_str = mermaid._column(table.columns["value"])
+
+    assert "DOUBLE-PRECISION value" in column_str
+    assert "DOUBLE PRECISION" not in column_str
+
+
+def test_sanitize_type_for_mermaid_replaces_commas_and_whitespace():
+    assert sanitize_type_for_mermaid("NUMERIC(10, 2)") == "NUMERIC(10-2)"
+    assert sanitize_type_for_mermaid("DOUBLE PRECISION") == "DOUBLE-PRECISION"
+    assert sanitize_type_for_mermaid("TIMESTAMP WITH TIME ZONE") == "TIMESTAMP-WITH-TIME-ZONE"
+    assert sanitize_type_for_mermaid("DOUBLE PRECISION", "_") == "DOUBLE_PRECISION"
+
+
+def test_mermaid_relationship_cardinalities():
+    """Relationship markers reflect foreign-key nullability and uniqueness (issue #61)."""
+    metadata = MetaData()
+    Table("users", metadata, Column("id", sqlalchemy.Uuid, primary_key=True))
+    Table(
+        "posts",
+        metadata,
+        Column("id", sqlalchemy.Uuid, primary_key=True),
+        Column("required", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), nullable=False),
+        Column("optional", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), nullable=True),
+        Column("requnique", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), nullable=False, unique=True),
+        Column("optunique", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), nullable=True, unique=True),
+    )
+    Table("groups", metadata, Column("id", sqlalchemy.Uuid, primary_key=True), Column("slug", sqlalchemy.String))
+    Table(
+        "memberships",
+        metadata,
+        Column("id", sqlalchemy.Uuid, primary_key=True),
+        Column("group_slug", sqlalchemy.String, sqlalchemy.ForeignKey("groups.slug"), nullable=False),
+        Column("optional_group_slug", sqlalchemy.String, sqlalchemy.ForeignKey("groups.slug"), nullable=True),
+    )
+
+    output = str(Mermaid(metaclass=metadata, column_sort="key-based"))
+
+    assert "users ||--|{ posts : required" in output
+    assert "users |o--o{ posts : optional" in output
+    assert "users ||--|| posts : requnique" in output
+    assert "users |o--o| posts : optunique" in output
+    assert "groups }|--|{ memberships : group_slug" in output
+    assert "groups }o--o{ memberships : optional_group_slug" in output
