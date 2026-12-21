@@ -36,4 +36,3 @@ class Comment(Base):
     created = mapped_column(DateTime, nullable=False, default=datetime.now(UTC))
     live = mapped_column(Boolean, default=False)
     content = mapped_column(Text, default="")
-    content = mapped_column(Text, default="")

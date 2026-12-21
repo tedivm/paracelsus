@@ -8,4 +8,4 @@ from paracelsus.compat.pydot_compat import (
     Node,
 )
 
-__all__ = ["Dot", "Node", "Edge", "PYDOT_V4", "PYDOT_VERSION"]
+__all__ = ["PYDOT_V4", "PYDOT_VERSION", "Dot", "Edge", "Node"]

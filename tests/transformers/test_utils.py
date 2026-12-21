@@ -1,13 +1,15 @@
+from typing import ClassVar
 from uuid import UUID
 
 import pytest
 from sqlalchemy import UniqueConstraint
-from sqlalchemy.orm import DeclarativeBase, mapped_column, Mapped
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
 from paracelsus.transformers.utils import is_unique
 
 
 class Base(DeclarativeBase):
-    __table_args__ = {"schema": "some_schema"}
+    __table_args__: ClassVar[dict[str, str]] = {"schema": "some_schema"}
 
 
 class Foo(Base):

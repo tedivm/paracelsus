@@ -4,10 +4,9 @@ from dataclasses import asdict
 from difflib import unified_diff
 from pathlib import Path
 from textwrap import dedent
-from typing import List, Optional
+from typing import Annotated
 
 import typer
-from typing_extensions import Annotated
 
 from paracelsus.config import (
     MAX_ENUM_MEMBERS_DEFAULT,
@@ -57,25 +56,25 @@ def graph(
         ),
     ],
     base_class_path: Annotated[
-        Optional[str],
+        str | None,
         typer.Argument(help="The SQLAlchemy base class used by the database to graph."),
     ] = None,
     import_module: Annotated[
-        List[str],
+        list[str] | None,
         typer.Option(
             help="Module, typically an SQL Model, to import. Modules that end in :* will act as `from module import *`"
         ),
-    ] = [],
+    ] = None,
     exclude_tables: Annotated[
-        List[str],
+        list[str] | None,
         typer.Option(help="List of tables or regular expression patterns for tables that are excluded from the graph"),
-    ] = [],
+    ] = None,
     include_tables: Annotated[
-        List[str],
+        list[str] | None,
         typer.Option(help="List of tables or regular expression patterns for tables that are included in the graph"),
-    ] = [],
+    ] = None,
     python_dir: Annotated[
-        List[Path],
+        list[Path] | None,
         typer.Option(
             help="Paths to add to the `PYTHON_PATH` for module lookup.",
             file_okay=False,
@@ -83,26 +82,26 @@ def graph(
             resolve_path=True,
             exists=True,
         ),
-    ] = [],
+    ] = None,
     format: Annotated[
         Formats, typer.Option(help="The file format to output the generated graph to.")
     ] = Formats.mermaid.value,  # type: ignore # Typer will fail to render the help message, but this code works.
     column_sort: Annotated[
-        Optional[ColumnSorts],
+        ColumnSorts | None,
         typer.Option(
             help="Specifies the method of sorting columns in diagrams.",
             show_default=str(SORT_DEFAULT.value),
         ),
     ] = None,
     omit_comments: Annotated[
-        Optional[bool],
+        bool | None,
         typer.Option(
             "--omit-comments",
             help="Omit SQLAlchemy column comments from the diagram.",
         ),
     ] = None,
     max_enum_members: Annotated[
-        Optional[int],
+        int | None,
         typer.Option(
             "--max-enum-members",
             help="Maximum number of enum members to display in diagrams. 0 means no enum values are shown, any positive number limits the display.",
@@ -110,13 +109,13 @@ def graph(
         ),
     ] = None,
     layout: Annotated[
-        Optional[Layouts],
+        Layouts | None,
         typer.Option(
             help="Specifies the layout of the diagram. Only applicable for mermaid format.",
         ),
     ] = None,
     type_parameter_delimiter: Annotated[
-        Optional[str],
+        str | None,
         typer.Option(
             "--type-parameter-delimiter",
             help="Delimiter to use for type parameters in mermaid diagrams (e.g., NUMERIC(10-2)). Cannot contain commas or spaces.",
@@ -128,10 +127,10 @@ def graph(
 
     graph_settings = ParacelsusSettingsForGraph(
         base_class_path=get_base_class(base_class_path, settings.base),
-        import_module=import_module + settings.imports,
-        include_tables=set(include_tables + settings.include_tables),
-        exclude_tables=set(exclude_tables + settings.exclude_tables),
-        python_dir=python_dir,
+        import_module=(import_module or []) + settings.imports,
+        include_tables=set((include_tables or []) + settings.include_tables),
+        exclude_tables=set((exclude_tables or []) + settings.exclude_tables),
+        python_dir=python_dir or [],
         format=format,
         column_sort=column_sort if column_sort is not None else settings.column_sort,
         omit_comments=omit_comments if omit_comments is not None else settings.omit_comments,
@@ -173,7 +172,7 @@ def inject(
         ),
     ],
     base_class_path: Annotated[
-        Optional[str],
+        str | None,
         typer.Argument(help="The SQLAlchemy base class used by the database to graph."),
     ] = None,
     replace_begin_tag: Annotated[
@@ -185,21 +184,21 @@ def inject(
         typer.Option(help=""),
     ] = "<!-- END_SQLALCHEMY_DOCS -->",
     import_module: Annotated[
-        List[str],
+        list[str] | None,
         typer.Option(
             help="Module, typically an SQL Model, to import. Modules that end in :* will act as `from module import *`"
         ),
-    ] = [],
+    ] = None,
     exclude_tables: Annotated[
-        List[str],
+        list[str] | None,
         typer.Option(help="List of tables that are excluded from the graph"),
-    ] = [],
+    ] = None,
     include_tables: Annotated[
-        List[str],
+        list[str] | None,
         typer.Option(help="List of tables that are included in the graph"),
-    ] = [],
+    ] = None,
     python_dir: Annotated[
-        List[Path],
+        list[Path] | None,
         typer.Option(
             help="Paths to add to the `PYTHON_PATH` for module lookup.",
             file_okay=False,
@@ -207,7 +206,7 @@ def inject(
             resolve_path=True,
             exists=True,
         ),
-    ] = [],
+    ] = None,
     format: Annotated[
         Formats, typer.Option(help="The file format to output the generated graph to.")
     ] = Formats.mermaid.value,  # type: ignore # Typer will fail to render the help message, but this code works.
@@ -219,21 +218,21 @@ def inject(
         ),
     ] = False,
     column_sort: Annotated[
-        Optional[ColumnSorts],
+        ColumnSorts | None,
         typer.Option(
             help="Specifies the method of sorting columns in diagrams.",
             show_default=str(SORT_DEFAULT.value),
         ),
     ] = None,
     omit_comments: Annotated[
-        Optional[bool],
+        bool | None,
         typer.Option(
             "--omit-comments",
             help="Omit SQLAlchemy column comments from the diagram.",
         ),
     ] = None,
     max_enum_members: Annotated[
-        Optional[int],
+        int | None,
         typer.Option(
             "--max-enum-members",
             help="Maximum number of enum members to display in diagrams. 0 means no enum values are shown, any positive number limits the display.",
@@ -241,13 +240,13 @@ def inject(
         ),
     ] = None,
     layout: Annotated[
-        Optional[Layouts],
+        Layouts | None,
         typer.Option(
             help="Specifies the layout of the diagram. Only applicable for mermaid format.",
         ),
     ] = None,
     type_parameter_delimiter: Annotated[
-        Optional[str],
+        str | None,
         typer.Option(
             "--type-parameter-delimiter",
             help="Delimiter to use for type parameters in mermaid diagrams (e.g., NUMERIC(10-2)). Cannot contain commas or spaces.",
@@ -260,10 +259,10 @@ def inject(
     inject_settings = ParacelsusSettingsForInject(
         graph_settings=ParacelsusSettingsForGraph(
             base_class_path=get_base_class(base_class_path, settings.base),
-            import_module=import_module + settings.imports,
-            include_tables=set(include_tables + settings.include_tables),
-            exclude_tables=set(exclude_tables + settings.exclude_tables),
-            python_dir=python_dir,
+            import_module=(import_module or []) + settings.imports,
+            include_tables=set((include_tables or []) + settings.include_tables),
+            exclude_tables=set((exclude_tables or []) + settings.exclude_tables),
+            python_dir=python_dir or [],
             format=format,
             column_sort=column_sort if column_sort is not None else settings.column_sort,
             omit_comments=omit_comments if omit_comments is not None else settings.omit_comments,

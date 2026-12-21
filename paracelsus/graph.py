@@ -3,7 +3,6 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Union
 
 from sqlalchemy.schema import MetaData
 
@@ -11,7 +10,7 @@ from .config import Layouts
 from .transformers.dot import Dot
 from .transformers.mermaid import Mermaid
 
-transformers: Dict[str, type[Union[Mermaid, Dot]]] = {
+transformers: dict[str, type[Mermaid | Dot]] = {
     "mmd": Mermaid,
     "mermaid": Mermaid,
     "dot": Dot,
@@ -22,15 +21,15 @@ transformers: Dict[str, type[Union[Mermaid, Dot]]] = {
 def get_graph_string(
     *,
     base_class_path: str,
-    import_module: List[str],
-    include_tables: Set[str],
-    exclude_tables: Set[str],
-    python_dir: List[Path],
+    import_module: list[str],
+    include_tables: set[str],
+    exclude_tables: set[str],
+    python_dir: list[Path],
     format: str,
     column_sort: str,
     omit_comments: bool = False,
     max_enum_members: int = 0,
-    layout: Optional[Layouts] = None,
+    layout: Layouts | None = None,
     type_parameter_delimiter: str = "-",
 ) -> str:
     # Update the PYTHON_PATH to allow more module imports.
@@ -49,11 +48,8 @@ def get_graph_string(
     # These modules aren't actually used in any way, so they are discarded.
     # They are also imported in scope of this function to prevent namespace pollution.
     for module in import_module:
-        if ":*" in module:
-            # Sure, execs are gross, but this is the only way to dynamically import wildcards.
-            exec(f"from {module[:-2]} import *")
-        else:
-            importlib.import_module(module)
+        # Modules with the `:*` suffix are treated as wildcard imports.
+        importlib.import_module(module.removesuffix(":*"))
 
     # Grab a transformer.
     if format not in transformers:
@@ -82,10 +78,10 @@ def get_graph_string(
 
 
 def resolve_included_tables(
-    include_tables: Set[str],
-    exclude_tables: Set[str],
-    all_tables: Set[str],
-) -> Set[str]:
+    include_tables: set[str],
+    exclude_tables: set[str],
+    all_tables: set[str],
+) -> set[str]:
     """Resolves the final set of tables to include in the graph.
 
     Given sets of inclusions and exclusions and the set of all tables we define
@@ -121,7 +117,7 @@ def resolve_included_tables(
 
 def filter_metadata(
     metadata: MetaData,
-    include_tables: Set[str],
+    include_tables: set[str],
 ) -> MetaData:
     """Create a subset of the metadata based on the tables to include."""
     filtered_metadata = MetaData()
