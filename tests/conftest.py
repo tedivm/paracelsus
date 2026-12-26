@@ -92,8 +92,8 @@ def mermaid_full_string_preseve_column_sort() -> str:
   }
 
   posts |o--o{ comments : post
-  users ||--|{ comments : author
-  users ||--|{ posts : author
+  users ||--o{ comments : author
+  users ||--o{ posts : author
 """
 
 
@@ -118,7 +118,7 @@ posts [label=<
         <tr><td align="left">TEXT</td><td align="left">content</td><td></td></tr>
     </table>
 >, shape=none, margin=0];
-users -- posts [label=author, dir=both, arrowhead=crowtee, arrowtail=teetee];
+users -- posts [label=author, dir=both, arrowhead=crowodot, arrowtail=teetee];
 comments [label=<
     <table border="0" cellborder="1" cellspacing="0" cellpadding="4">
         <tr><td colspan="3" bgcolor="lightblue"><b>comments</b></td></tr>
@@ -131,7 +131,7 @@ comments [label=<
     </table>
 >, shape=none, margin=0];
 posts -- comments [label=post, dir=both, arrowhead=crowodot, arrowtail=teeodot];
-users -- comments [label=author, dir=both, arrowhead=crowtee, arrowtail=teetee];
+users -- comments [label=author, dir=both, arrowhead=crowodot, arrowtail=teetee];
 }
 """
 
@@ -167,7 +167,7 @@ def fixture_expected_mermaid_smaller_graph() -> str:
             VARCHAR(100) display_name "nullable"
           }
         
-          users ||--|{ posts : author
+          users ||--o{ posts : author
         
         ```
         <!-- END_SQLALCHEMY_DOCS -->
@@ -215,8 +215,8 @@ def fixture_expected_mermaid_complete_graph() -> str:
           }
         
           posts |o--o{ comments : post
-          users ||--|{ comments : author
-          users ||--|{ posts : author
+          users ||--o{ comments : author
+          users ||--o{ posts : author
         
         ```
         <!-- END_SQLALCHEMY_DOCS -->
@@ -255,9 +255,9 @@ def fixture_expected_mermaid_cardinalities_graph() -> str:
             VARCHAR boop
           }
 
-          bar ||--|| foo : bar_id
-          baz ||--|| foo : baz_id
-          beep ||--|{ foo : beep_id
+          bar ||--o| foo : bar_id
+          baz ||--o| foo : baz_id
+          beep ||--o{ foo : beep_id
 
         ```
         <!-- END_SQLALCHEMY_DOCS -->

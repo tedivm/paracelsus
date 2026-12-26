@@ -58,7 +58,18 @@ def test_dot_relationship_cardinality_and_ordinality():
 
     output = str(Dot(metaclass=metadata, column_sort="key-based"))
 
-    _assert_dot_edge(output, "users", "postsrequired", "author", "crowtee", "teetee")
+    _assert_dot_edge(output, "users", "postsrequired", "author", "crowodot", "teetee")
     _assert_dot_edge(output, "users", "postsoptional", "author", "crowodot", "teeodot")
-    _assert_dot_edge(output, "users", "postsrequnique", "author", "teetee", "teetee")
+    _assert_dot_edge(output, "users", "postsrequnique", "author", "teeodot", "teetee")
     _assert_dot_edge(output, "users", "postsoptunique", "author", "teeodot", "teeodot")
+
+
+def test_dot_composite_foreign_key(composite_foreign_key_metadata):
+    """A composite foreign key is judged as a whole, not one column at a time."""
+    output = str(Dot(metaclass=composite_foreign_key_metadata, column_sort="key-based"))
+
+    profiles = [line for line in output.splitlines() if line.startswith("accounts -- profiles")]
+    invoices = [line for line in output.splitlines() if line.startswith("accounts -- invoices")]
+    assert len(profiles) == len(invoices) == 2  # one edge for each column of the key
+    assert all("arrowhead=teeodot, arrowtail=teetee" in line for line in profiles)
+    assert all("arrowhead=crowodot, arrowtail=teeodot" in line for line in invoices)
