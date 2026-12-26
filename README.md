@@ -241,9 +241,9 @@ erDiagram
   BOOLEAN live "nullable"
  }
 
- users ||--|{ posts : author
+ users ||--o{ posts : author
  posts |o--o{ comments : post
- users ||--|{ comments : author
+ users ||--o{ comments : author
 ```
 
 When run through a Mermaid viewer, such as the ones installed in the markdown viewers of many version control systems, this will turn into a graphic.
@@ -273,9 +273,9 @@ erDiagram
   BOOLEAN live "nullable"
  }
 
- users ||--|{ posts : author
+ users ||--o{ posts : author
  posts |o--o{ comments : post
- users ||--|{ comments : author
+ users ||--o{ comments : author
 ```
 
 ### Inject Mermaid Diagrams

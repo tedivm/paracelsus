@@ -3,9 +3,9 @@ def mermaid_assert(output: str) -> None:
     assert "posts {" in output
     assert "comments {" in output
 
-    assert "users ||--|{ posts : author" in output
+    assert "users ||--o{ posts : author" in output
     assert "posts |o--o{ comments : post" in output
-    assert "users ||--|{ comments : author" in output
+    assert "users ||--o{ comments : author" in output
 
     assert "CHAR(32) author FK" in output
     assert 'CHAR(32) post FK "nullable"' in output
@@ -21,9 +21,9 @@ def dot_assert(output: str) -> None:
     assert '<tr><td colspan="3" bgcolor="lightblue"><b>comments</b></td></tr>' in output
 
     # Check for edge relationships with flexible attribute ordering
-    _assert_dot_edge(output, "users", "posts", "author", "crowtee", "teetee")
+    _assert_dot_edge(output, "users", "posts", "author", "crowodot", "teetee")
     _assert_dot_edge(output, "posts", "comments", "post", "crowodot", "teeodot")
-    _assert_dot_edge(output, "users", "comments", "author", "crowtee", "teetee")
+    _assert_dot_edge(output, "users", "comments", "author", "crowodot", "teetee")
 
     assert '<tr><td align="left">CHAR(32)</td><td align="left">author</td><td>Foreign Key</td></tr>' in output
     assert '<tr><td align="left">CHAR(32)</td><td align="left">post</td><td>Foreign Key</td></tr>' in output
