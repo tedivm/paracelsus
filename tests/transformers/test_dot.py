@@ -68,8 +68,7 @@ def test_dot_composite_foreign_key(composite_foreign_key_metadata):
     """A composite foreign key is judged as a whole, not one column at a time."""
     output = str(Dot(metaclass=composite_foreign_key_metadata, column_sort="key-based"))
 
-    profiles = [line for line in output.splitlines() if line.startswith("accounts -- profiles")]
-    invoices = [line for line in output.splitlines() if line.startswith("accounts -- invoices")]
-    assert len(profiles) == len(invoices) == 2  # one edge for each column of the key
-    assert all("arrowhead=teeodot, arrowtail=teetee" in line for line in profiles)
-    assert all("arrowhead=crowodot, arrowtail=teeodot" in line for line in invoices)
+    _assert_dot_edge(output, "accounts", "profiles", "id", "teeodot", "teetee")
+    _assert_dot_edge(output, "accounts", "profiles", "tenant_id", "teeodot", "teetee")
+    _assert_dot_edge(output, "accounts", "invoices", "account_id", "crowodot", "teeodot")
+    _assert_dot_edge(output, "accounts", "invoices", "tenant_id", "crowodot", "teeodot")

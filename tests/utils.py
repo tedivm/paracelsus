@@ -41,21 +41,30 @@ def _assert_dot_edge(
     """Assert that a dot edge exists with the expected attributes, regardless of order."""
     import re
 
-    # Match edge line with flexible whitespace and attribute ordering
+    # Match edge lines with flexible whitespace and attribute ordering
     pattern = rf"{left_table}\s+--\s+{right_table}\s+\[(.*?)\];"
-    match = re.search(pattern, output)
+    matches = list(re.finditer(pattern, output))
 
-    assert match, f"Edge '{left_table} -- {right_table}' not found in output"
+    assert matches, f"Edge '{left_table} -- {right_table}' not found in output"
 
-    attributes = match.group(1)
+    for match in matches:
+        attributes = match.group(1)
+        label_match = re.search(r'\blabel=(?:"([^"]*)"|([^,\s]+))', attributes)
+        edge_label = (label_match.group(1) or label_match.group(2)) if label_match else None
+        if (
+            edge_label == label
+            and "dir=both" in attributes
+            and f"arrowhead={arrowhead}" in attributes
+            and f"arrowtail={arrowtail}" in attributes
+        ):
+            trailing_newline_assert(output)
+            return
 
-    # Check each required attribute is present
-    assert f"label={label}" in attributes, f"label={label} not found in edge attributes: {attributes}"
-    assert "dir=both" in attributes, f"dir=both not found in edge attributes: {attributes}"
-    assert f"arrowhead={arrowhead}" in attributes, f"arrowhead={arrowhead} not found in edge attributes: {attributes}"
-    assert f"arrowtail={arrowtail}" in attributes, f"arrowtail={arrowtail} not found in edge attributes: {attributes}"
-
-    trailing_newline_assert(output)
+    edge_attributes = [match.group(1) for match in matches]
+    assert False, (
+        f"Edge '{left_table} -- {right_table}' with label={label}, arrowhead={arrowhead}, "
+        f"arrowtail={arrowtail} not found in: {edge_attributes}"
+    )
 
 
 def trailing_newline_assert(output: str) -> None:

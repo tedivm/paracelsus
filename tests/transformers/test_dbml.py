@@ -77,3 +77,24 @@ def test_dbml_one_to_one_and_schema():
     assert "Table analytics.profiles {" in output
     assert "user_id INTEGER [unique]" in output
     assert "Ref: analytics.users.id - analytics.profiles.user_id" in output
+
+
+def test_dbml_composite_primary_key_link_table():
+    from sqlalchemy import Column, ForeignKey, Integer, MetaData, Table
+
+    metadata = MetaData()
+    Table("users", metadata, Column("id", Integer, primary_key=True))
+    Table("groups", metadata, Column("id", Integer, primary_key=True))
+    Table(
+        "memberships",
+        metadata,
+        Column("user_id", Integer, ForeignKey("users.id"), primary_key=True),
+        Column("group_id", Integer, ForeignKey("groups.id"), primary_key=True),
+    )
+
+    output = str(DBML(metaclass=metadata, column_sort="key-based"))
+
+    assert "Ref: memberships.user_id > users.id" in output
+    assert "Ref: memberships.group_id > groups.id" in output
+    assert "Ref: groups.id - memberships.group_id" not in output
+    assert "Ref: users.id - memberships.user_id" not in output

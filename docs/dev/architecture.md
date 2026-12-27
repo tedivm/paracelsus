@@ -377,7 +377,7 @@ sequenceDiagram
 - **Cardinality rendering:** Relationship markers account for foreign-key nullability and uniqueness, judging a composite foreign key as a whole. The parent is `||`, or `|o` when the foreign key is nullable (`}|` and `}o` when it does not reference a unique key). The child is `o{`, or `o|` when the foreign key is unique, and always starts at zero because a foreign key never requires a parent to have children. That is Mermaid's notation; equivalent crow's-foot/tee/odot arrows for DOT
 - **Type sanitization:** Commas in type parameters (e.g., `NUMERIC(10, 2)`) and whitespace in multi-word types (e.g., `DOUBLE PRECISION`) are replaced with a configurable delimiter to avoid breaking Mermaid's parser. DBML wraps multi-word types in double quotes and emits enum definitions.
 - **Module globbing:** `--import-module` supports shell-style glob patterns resolved against `sys.path`, current directory, and `--python-dir` roots; non-glob module arguments keep standard import behavior.
-- **DBML output:** Tables include pk/not null/unique/note settings, SQLAlchemy enums become `Enum` blocks, and foreign keys become `Ref:` lines (`>` for many-to-one and `-` for one-to-one).
+- **DBML output:** Tables include pk/not null/unique/note settings, SQLAlchemy enums become `Enum` blocks, and foreign keys become `Ref:` lines (`>` for many-to-one and `-` for one-to-one, judging composite keys as a whole).
 - **Enum display:** Configurable via `max_enum_members`; `0` hides all, `N` shows up to N values with `...` truncation
 - **Error handling:** `ValueError` for invalid input; `logging.warning` for non-critical issues (e.g., FK to excluded table); no formal error code enumeration
 - **Frozen dataclasses:** All config types are immutable (`frozen=True`)

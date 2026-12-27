@@ -42,7 +42,7 @@ def is_unique(column: Column) -> bool:
     return False
 
 
-def _identifies_one_row(columns: list[Column]) -> bool:
+def identifies_one_row(columns: list[Column]) -> bool:
     """Whether a value for these columns of one table matches at most one row, because they contain a whole key."""
     names = {column.key for column in columns}
     table = columns[0].table
@@ -64,6 +64,6 @@ def relationship(foreign_key: ForeignKey) -> tuple[bool, bool, bool]:
     parents = [element.column for element in elements]
     return (
         any(child.nullable for child in children),
-        not _identifies_one_row(parents),
-        not _identifies_one_row(children),
+        not identifies_one_row(parents),
+        not identifies_one_row(children),
     )
