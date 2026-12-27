@@ -3,9 +3,9 @@ def mermaid_assert(output: str) -> None:
     assert "posts {" in output
     assert "comments {" in output
 
-    assert "users ||--|{ posts : author" in output
+    assert "users ||--o{ posts : author" in output
     assert "posts |o--o{ comments : post" in output
-    assert "users ||--|{ comments : author" in output
+    assert "users ||--o{ comments : author" in output
 
     assert "CHAR(32) author FK" in output
     assert 'CHAR(32) post FK "nullable"' in output
@@ -21,9 +21,9 @@ def dot_assert(output: str) -> None:
     assert '<tr><td colspan="3" bgcolor="lightblue"><b>comments</b></td></tr>' in output
 
     # Check for edge relationships with flexible attribute ordering
-    _assert_dot_edge(output, "users", "posts", "author", "crowtee", "teetee")
+    _assert_dot_edge(output, "users", "posts", "author", "crowodot", "teetee")
     _assert_dot_edge(output, "posts", "comments", "post", "crowodot", "teeodot")
-    _assert_dot_edge(output, "users", "comments", "author", "crowtee", "teetee")
+    _assert_dot_edge(output, "users", "comments", "author", "crowodot", "teetee")
 
     assert '<tr><td align="left">CHAR(32)</td><td align="left">author</td><td>Foreign Key</td></tr>' in output
     assert '<tr><td align="left">CHAR(32)</td><td align="left">post</td><td>Foreign Key</td></tr>' in output
@@ -41,21 +41,30 @@ def _assert_dot_edge(
     """Assert that a dot edge exists with the expected attributes, regardless of order."""
     import re
 
-    # Match edge line with flexible whitespace and attribute ordering
+    # Match edge lines with flexible whitespace and attribute ordering
     pattern = rf"{left_table}\s+--\s+{right_table}\s+\[(.*?)\];"
-    match = re.search(pattern, output)
+    matches = list(re.finditer(pattern, output))
 
-    assert match, f"Edge '{left_table} -- {right_table}' not found in output"
+    assert matches, f"Edge '{left_table} -- {right_table}' not found in output"
 
-    attributes = match.group(1)
+    for match in matches:
+        attributes = match.group(1)
+        label_match = re.search(r'\blabel=(?:"([^"]*)"|([^,\s]+))', attributes)
+        edge_label = (label_match.group(1) or label_match.group(2)) if label_match else None
+        if (
+            edge_label == label
+            and "dir=both" in attributes
+            and f"arrowhead={arrowhead}" in attributes
+            and f"arrowtail={arrowtail}" in attributes
+        ):
+            trailing_newline_assert(output)
+            return
 
-    # Check each required attribute is present
-    assert f"label={label}" in attributes, f"label={label} not found in edge attributes: {attributes}"
-    assert "dir=both" in attributes, f"dir=both not found in edge attributes: {attributes}"
-    assert f"arrowhead={arrowhead}" in attributes, f"arrowhead={arrowhead} not found in edge attributes: {attributes}"
-    assert f"arrowtail={arrowtail}" in attributes, f"arrowtail={arrowtail} not found in edge attributes: {attributes}"
-
-    trailing_newline_assert(output)
+    edge_attributes = [match.group(1) for match in matches]
+    assert False, (
+        f"Edge '{left_table} -- {right_table}' with label={label}, arrowhead={arrowhead}, "
+        f"arrowtail={arrowtail} not found in: {edge_attributes}"
+    )
 
 
 def trailing_newline_assert(output: str) -> None:

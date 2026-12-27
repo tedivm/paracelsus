@@ -8,15 +8,15 @@ from paracelsus.compat.pydot_compat import Dot as PydotDot
 from paracelsus.compat.pydot_compat import Edge, Node
 from paracelsus.config import Layouts
 
-from .utils import is_unique, sort_columns
+from .utils import is_unique, relationship, sort_columns
 
 logger = logging.getLogger(__name__)
 
 
-def _dot_arrow(*, nullable: bool, many: bool) -> str:
+def _dot_arrow(*, optional: bool, many: bool) -> str:
     if many:
-        return "crowodot" if nullable else "crowtee"
-    return "teeodot" if nullable else "teetee"
+        return "crowodot" if optional else "crowtee"
+    return "teeodot" if optional else "teetee"
 
 
 class Dot:
@@ -67,14 +67,9 @@ class Dot:
                     edge = Edge(left_table.name, table.name)
                     edge.set("label", column.name)
                     edge.set("dir", "both")
-                    edge.set(
-                        "arrowhead",
-                        _dot_arrow(nullable=bool(column.nullable), many=not is_unique(column)),
-                    )
-                    edge.set(
-                        "arrowtail",
-                        _dot_arrow(nullable=bool(column.nullable), many=not is_unique(l_column)),
-                    )
+                    parent_optional, parent_many, child_many = relationship(foreign_key)
+                    edge.set("arrowhead", _dot_arrow(optional=True, many=child_many))
+                    edge.set("arrowtail", _dot_arrow(optional=parent_optional, many=parent_many))
 
                     self.graph.add_edge(edge)
 

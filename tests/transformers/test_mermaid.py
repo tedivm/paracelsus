@@ -250,9 +250,36 @@ def test_mermaid_relationship_cardinalities():
 
     output = str(Mermaid(metaclass=metadata, column_sort="key-based"))
 
-    assert "users ||--|{ posts : required" in output
+    assert "users ||--o{ posts : required" in output
     assert "users |o--o{ posts : optional" in output
-    assert "users ||--|| posts : requnique" in output
+    assert "users ||--o| posts : requnique" in output
     assert "users |o--o| posts : optunique" in output
-    assert "groups }|--|{ memberships : group_slug" in output
+    assert "groups }|--o{ memberships : group_slug" in output
     assert "groups }o--o{ memberships : optional_group_slug" in output
+
+
+def test_mermaid_composite_foreign_key(composite_foreign_key_metadata):
+    """A composite foreign key is judged as a whole, not one column at a time."""
+    output = str(Mermaid(metaclass=composite_foreign_key_metadata, column_sort="key-based"))
+
+    assert "accounts ||--o| profiles : tenant_id" in output
+    assert "accounts |o--o{ invoices : tenant_id" in output
+    assert "accounts |o--o{ invoices : account_id" in output
+
+
+def test_mermaid_part_of_a_composite_primary_key_is_not_unique():
+    """A link table's foreign keys each point many rows at one parent."""
+    metadata = MetaData()
+    Table("users", metadata, Column("id", sqlalchemy.Uuid, primary_key=True))
+    Table("groups", metadata, Column("id", sqlalchemy.Uuid, primary_key=True))
+    Table(
+        "memberships",
+        metadata,
+        Column("user_id", sqlalchemy.Uuid, sqlalchemy.ForeignKey("users.id"), primary_key=True),
+        Column("group_id", sqlalchemy.Uuid, sqlalchemy.ForeignKey("groups.id"), primary_key=True),
+    )
+
+    output = str(Mermaid(metaclass=metadata, column_sort="key-based"))
+
+    assert "users ||--o{ memberships : user_id" in output
+    assert "groups ||--o{ memberships : group_id" in output

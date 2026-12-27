@@ -6,7 +6,7 @@ import sqlalchemy
 from sqlalchemy.exc import NoReferencedColumnError, NoReferencedTableError
 from sqlalchemy.sql.schema import Column, MetaData, Table
 
-from .utils import is_unique, sort_columns
+from .utils import identifies_one_row, is_unique, sort_columns
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,7 @@ class DBML:
             left_ref = self._column_name(left_table, left_column)
             right_ref = self._column_name(table, column)
 
-            if is_unique(column):
+            if identifies_one_row([column]):
                 references.append(f"Ref: {left_ref} - {right_ref}")
             else:
                 references.append(f"Ref: {right_ref} > {left_ref}")

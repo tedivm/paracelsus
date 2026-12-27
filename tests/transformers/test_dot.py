@@ -58,7 +58,17 @@ def test_dot_relationship_cardinality_and_ordinality():
 
     output = str(Dot(metaclass=metadata, column_sort="key-based"))
 
-    _assert_dot_edge(output, "users", "postsrequired", "author", "crowtee", "teetee")
+    _assert_dot_edge(output, "users", "postsrequired", "author", "crowodot", "teetee")
     _assert_dot_edge(output, "users", "postsoptional", "author", "crowodot", "teeodot")
-    _assert_dot_edge(output, "users", "postsrequnique", "author", "teetee", "teetee")
+    _assert_dot_edge(output, "users", "postsrequnique", "author", "teeodot", "teetee")
     _assert_dot_edge(output, "users", "postsoptunique", "author", "teeodot", "teeodot")
+
+
+def test_dot_composite_foreign_key(composite_foreign_key_metadata):
+    """A composite foreign key is judged as a whole, not one column at a time."""
+    output = str(Dot(metaclass=composite_foreign_key_metadata, column_sort="key-based"))
+
+    _assert_dot_edge(output, "accounts", "profiles", "id", "teeodot", "teetee")
+    _assert_dot_edge(output, "accounts", "profiles", "tenant_id", "teeodot", "teetee")
+    _assert_dot_edge(output, "accounts", "invoices", "account_id", "crowodot", "teeodot")
+    _assert_dot_edge(output, "accounts", "invoices", "tenant_id", "crowodot", "teeodot")

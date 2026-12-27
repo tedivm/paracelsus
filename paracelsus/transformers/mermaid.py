@@ -8,7 +8,7 @@ from sqlalchemy.sql.schema import Column, MetaData, Table
 
 from paracelsus.config import Layouts
 
-from .utils import is_unique, sort_columns
+from .utils import is_unique, relationship, sort_columns
 
 logger = logging.getLogger(__name__)
 
@@ -39,16 +39,14 @@ def sanitize_type_for_mermaid(type_str: str, delimiter: str = "-") -> str:
     return re.sub(r"\s+", delimiter, sanitized)
 
 
-def _mermaid_left_cardinality(*, nullable: bool, unique: bool) -> str:
-    if unique:
-        return "|o" if nullable else "||"
-    return "}o" if nullable else "}|"
+def _mermaid_left_cardinality(*, optional: bool, many: bool) -> str:
+    if many:
+        return "}o" if optional else "}|"
+    return "|o" if optional else "||"
 
 
-def _mermaid_right_cardinality(*, nullable: bool, unique: bool) -> str:
-    if unique:
-        return "o|" if nullable else "||"
-    return "o{" if nullable else "|{"
+def _mermaid_right_cardinality(*, many: bool) -> str:
+    return "o{" if many else "o|"
 
 
 class Mermaid:
@@ -145,7 +143,6 @@ class Mermaid:
 
         column_name = column.name
         right_table = column.table.name
-        right_operand = _mermaid_right_cardinality(nullable=bool(column.nullable), unique=is_unique(column))
 
         for foreign_key in column.foreign_keys:
             try:
@@ -169,7 +166,9 @@ class Mermaid:
                 )
                 continue
 
-            left_operand = _mermaid_left_cardinality(nullable=bool(column.nullable), unique=is_unique(lcolumn))
+            parent_optional, parent_many, child_many = relationship(foreign_key)
+            left_operand = _mermaid_left_cardinality(optional=parent_optional, many=parent_many)
+            right_operand = _mermaid_right_cardinality(many=child_many)
             output += f"  {left_table.name} {left_operand}--{right_operand} {right_table} : {column_name}\n"
         return output
 
