@@ -283,3 +283,19 @@ def test_mermaid_part_of_a_composite_primary_key_is_not_unique():
 
     assert "users ||--o{ memberships : user_id" in output
     assert "groups ||--o{ memberships : group_id" in output
+
+
+def test_mermaid_escapes_double_quotes():
+    metadata = MetaData()
+    table = Table(
+        "monitors",
+        metadata,
+        Column("size", Enum('24"', '27"', name="size_enum"), nullable=False, comment='The "visible" size'),
+        Column("name", sqlalchemy.String(5, collation="de_DE"), nullable=False),
+    )
+    mermaid = Mermaid(metaclass=metadata, column_sort="key-based", max_enum_members=3)
+
+    assert mermaid._column(table.columns["size"]) == (
+        '    ENUM size "The #quot;visible#quot; size; values: 24#quot;, 27#quot;"\n'
+    )
+    assert mermaid._column(table.columns["name"]) == "    VARCHAR(5)-COLLATE-de_DE name\n"

@@ -35,7 +35,8 @@ def sanitize_type_for_mermaid(type_str: str, delimiter: str = "-") -> str:
     if "," in delimiter or " " in delimiter:
         raise ValueError(f"Type parameter delimiter cannot contain commas or spaces, got: {delimiter!r}")
 
-    sanitized = re.sub(r"\s*,\s*", delimiter, str(type_str))
+    # Collations are quoted, as in VARCHAR COLLATE "de_DE", and a quote would end the type.
+    sanitized = re.sub(r"\s*,\s*", delimiter, str(type_str).replace('"', ""))
     return re.sub(r"\s+", delimiter, sanitized)
 
 
@@ -134,6 +135,8 @@ class Mermaid:
                 option_str = f"values: {enum_values}"
 
         if option_str:
+            # Mermaid ends the text at the next quote, so quotes inside it are written as entity codes.
+            option_str = option_str.replace('"', "#quot;")
             column_str += f' "{option_str}"'
 
         return f"    {column_str}\n"
