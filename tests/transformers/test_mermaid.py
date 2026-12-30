@@ -224,6 +224,8 @@ def test_sanitize_type_for_mermaid_replaces_commas_and_whitespace():
     assert sanitize_type_for_mermaid("DOUBLE PRECISION") == "DOUBLE-PRECISION"
     assert sanitize_type_for_mermaid("TIMESTAMP WITH TIME ZONE") == "TIMESTAMP-WITH-TIME-ZONE"
     assert sanitize_type_for_mermaid("DOUBLE PRECISION", "_") == "DOUBLE_PRECISION"
+    assert sanitize_type_for_mermaid('VARCHAR(5) COLLATE "de_DE"') == "VARCHAR(5)-COLLATE-de_DE"
+    assert sanitize_type_for_mermaid('VARCHAR(5) COLLATE "de_DE"', "_") == "VARCHAR(5)_COLLATE_de_DE"
 
 
 def test_mermaid_relationship_cardinalities():
@@ -283,3 +285,41 @@ def test_mermaid_part_of_a_composite_primary_key_is_not_unique():
 
     assert "users ||--o{ memberships : user_id" in output
     assert "groups ||--o{ memberships : group_id" in output
+
+
+def test_mermaid_escapes_double_quotes():
+    metadata = MetaData()
+    table = Table(
+        "monitors",
+        metadata,
+        Column("size", Enum('24"', '27"', name="size_enum"), nullable=False, comment='The "visible" size'),
+        Column("name", sqlalchemy.String(5, collation="de_DE"), nullable=False),
+    )
+    mermaid = Mermaid(metaclass=metadata, column_sort="key-based", max_enum_members=3)
+
+    assert mermaid._column(table.columns["size"]) == (
+        '    ENUM size "The #quot;visible#quot; size; values: 24#quot;, 27#quot;"\n'
+    )
+    name_column = mermaid._column(table.columns["name"])
+    assert name_column.endswith("-COLLATE-de_DE name\n")
+    assert '"' not in name_column
+
+
+def test_mermaid_escapes_line_breaks_and_literal_entity_codes():
+    metadata = MetaData()
+    table = Table(
+        "monitors",
+        metadata,
+        Column(
+            "label",
+            Enum('24"', 'say "#quot;"', name="label_enum"),
+            nullable=False,
+            comment='Line one\nLine two with literal #quot; and "quote"',
+        ),
+    )
+    mermaid = Mermaid(metaclass=metadata, column_sort="key-based", max_enum_members=3)
+
+    assert mermaid._column(table.columns["label"]) == (
+        '    ENUM label "Line one<br/>Line two with literal #35;quot; and #quot;quote#quot;; '
+        'values: 24#quot;, say #quot;#35;quot;#quot;"\n'
+    )

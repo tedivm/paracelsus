@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def sanitize_type_for_mermaid(type_str: str, delimiter: str = "-") -> str:
-    """Replace commas and whitespace in type strings with a delimiter for Mermaid compatibility.
+    """Sanitize type strings for Mermaid by replacing commas and whitespace and removing quotes.
 
     Args:
         type_str: The type string to sanitize (e.g., "NUMERIC(10, 2)" or "DOUBLE PRECISION")
@@ -28,15 +28,33 @@ def sanitize_type_for_mermaid(type_str: str, delimiter: str = "-") -> str:
 
     Note:
         Mermaid ER diagrams use commas and whitespace as structural separators, so these
-        characters in type strings break the parser. This function replaces commas
-        (including surrounding whitespace) and remaining whitespace with a safe delimiter.
-        See GitHub issues #51 and #64.
+        characters in type strings break the parser. Double quotes, such as those around
+        a collation name, also end the type. This function removes double quotes and
+        replaces commas (including surrounding whitespace) and remaining whitespace with
+        a safe delimiter. See GitHub issues #51 and #64.
     """
     if "," in delimiter or " " in delimiter:
         raise ValueError(f"Type parameter delimiter cannot contain commas or spaces, got: {delimiter!r}")
 
-    sanitized = re.sub(r"\s*,\s*", delimiter, str(type_str))
+    # Collations are quoted, as in VARCHAR COLLATE "de_DE", and a quote would end the type.
+    sanitized = re.sub(r"\s*,\s*", delimiter, str(type_str).replace('"', ""))
     return re.sub(r"\s+", delimiter, sanitized)
+
+
+_ENTITY_RE = re.compile(r"#[A-Za-z0-9]+;")
+
+
+def _escape_mermaid_text(value: str) -> str:
+    """Escape text placed inside a quoted Mermaid ER attribute comment.
+
+    Mermaid has no backslash escape inside quoted attribute text. Double quotes end
+    the text, raw line breaks split the statement, and ``#name;`` or ``#123;``
+    sequences are decoded as entity codes. Escape existing entity openers before
+    adding our own so literal text round-trips.
+    """
+    value = value.replace("\r\n", "<br/>").replace("\r", "<br/>").replace("\n", "<br/>")
+    value = _ENTITY_RE.sub(lambda match: "#35;" + match.group(0)[1:], value)
+    return value.replace('"', "#quot;")
 
 
 def _mermaid_left_cardinality(*, optional: bool, many: bool) -> str:
@@ -134,7 +152,7 @@ class Mermaid:
                 option_str = f"values: {enum_values}"
 
         if option_str:
-            column_str += f' "{option_str}"'
+            column_str += f' "{_escape_mermaid_text(option_str)}"'
 
         return f"    {column_str}\n"
 
