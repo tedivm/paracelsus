@@ -144,7 +144,7 @@ class Mermaid:
                 enum_values = ", ".join(enum_list)
             else:
                 displayed_values = enum_list[: self.max_enum_members - 1]
-                enum_values = ", ".join(displayed_values) + ", ..., " + enum_list[-1]
+                enum_values = ", ".join([*displayed_values, "...", enum_list[-1]])
 
             if option_str:
                 option_str += f"; values: {enum_values}"

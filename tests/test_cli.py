@@ -478,3 +478,23 @@ def test_graph_with_custom_type_delimiter(package_path: Path):
     assert result.exit_code == 0, result.output
     # The output should be valid mermaid
     mermaid_assert(result.stdout)
+
+
+@pytest.mark.parametrize(
+    "config_line, cli_args, expected",
+    [
+        ("", [], 'ENUM status "values: draft, review, ..., archived"\n'),
+        ("", ["--max-enum-members", "10"], 'ENUM status "values: draft, review, published, archived"\n'),
+        ("", ["--max-enum-members", "0"], "ENUM status\n"),
+        ("max_enum_members = 10", [], 'ENUM status "values: draft, review, published, archived"\n'),
+        ("max_enum_members = 10", ["--max-enum-members", "0"], "ENUM status\n"),
+    ],
+)
+def test_graph_max_enum_members(package_path: Path, config_line: str, cli_args: list[str], expected: str):
+    """The limit reaches the diagram from the default, the option, and pyproject.toml."""
+    (package_path / "pyproject.toml").write_text(f'[tool.paracelsus]\nbase = "example.enums:metadata"\n{config_line}\n')
+
+    result = runner.invoke(app, ["graph", "--python-dir", str(package_path), *cli_args])
+
+    assert result.exit_code == 0, result.output
+    assert expected in result.stdout

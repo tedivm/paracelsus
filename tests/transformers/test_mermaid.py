@@ -80,6 +80,15 @@ def test_mermaid_enum_values_limited():
     assert "deleted" not in column_str
 
 
+def test_mermaid_enum_values_limited_to_one():
+    metadata = MetaData()
+    status_enum = Enum("draft", "published", "archived", name="status_enum")
+    table = Table("post", metadata, Column("status", status_enum, nullable=False))
+    mermaid = Mermaid(metaclass=metadata, column_sort="key-based", max_enum_members=1)
+
+    assert mermaid._column(table.columns["status"]) == '    ENUM status "values: ..., archived"\n'
+
+
 def test_mermaid_with_no_layout(metaclass, mermaid_full_string_with_no_layout):
     mermaid = Mermaid(metaclass=metaclass, column_sort="preserve-order", layout=None)
     assert str(mermaid) == mermaid_full_string_with_no_layout

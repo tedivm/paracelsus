@@ -80,6 +80,7 @@ def get_graph_string(
                 filtered_metadata,
                 column_sort,
                 omit_comments=omit_comments,
+                max_enum_members=max_enum_members,
                 layout=layout,
                 type_parameter_delimiter=type_parameter_delimiter,
             )
