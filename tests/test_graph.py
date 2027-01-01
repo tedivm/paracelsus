@@ -136,6 +136,20 @@ def test_get_graph_string_with_schema(package_path):
     assert "arrowtail=teetee" in dot
 
 
+def test_get_graph_string_default_max_enum_members(package_path):
+    """The low-level helper uses the documented default of three enum values."""
+    graph_string = get_graph_string(
+        base_class_path="example.enums:metadata",
+        import_module=[],
+        include_tables=set(),
+        exclude_tables=set(),
+        python_dir=[package_path],
+        format="mermaid",
+        column_sort="key-based",
+    )
+    assert 'ENUM status "values: draft, review, ..., archived"' in graph_string
+
+
 @pytest.mark.parametrize("layout_arg", ["dagre", "elk"])
 def test_get_graph_string_with_layout(layout_arg, package_path):
     graph_string = get_graph_string(

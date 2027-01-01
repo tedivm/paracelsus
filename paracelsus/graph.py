@@ -6,7 +6,7 @@ from pathlib import Path
 
 from sqlalchemy.schema import MetaData
 
-from .config import Layouts
+from .config import MAX_ENUM_MEMBERS_DEFAULT, Layouts
 from .modules import expand_module_pattern, has_glob_pattern
 from .transformers.dbml import DBML
 from .transformers.dot import Dot
@@ -31,7 +31,7 @@ def get_graph_string(
     format: str,
     column_sort: str,
     omit_comments: bool = False,
-    max_enum_members: int = 0,
+    max_enum_members: int = MAX_ENUM_MEMBERS_DEFAULT,
     layout: Layouts | None = None,
     type_parameter_delimiter: str = "-",
 ) -> str:
@@ -80,6 +80,7 @@ def get_graph_string(
                 filtered_metadata,
                 column_sort,
                 omit_comments=omit_comments,
+                max_enum_members=max_enum_members,
                 layout=layout,
                 type_parameter_delimiter=type_parameter_delimiter,
             )
