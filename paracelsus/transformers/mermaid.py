@@ -6,7 +6,7 @@ import sqlalchemy
 from sqlalchemy.exc import NoReferencedColumnError, NoReferencedTableError
 from sqlalchemy.sql.schema import Column, MetaData, Table
 
-from paracelsus.config import Layouts
+from paracelsus.config import MAX_ENUM_MEMBERS_DEFAULT, Layouts
 
 from .utils import is_unique, relationship, sort_columns
 
@@ -81,7 +81,7 @@ class Mermaid:
         metaclass: MetaData,
         column_sort: str,
         omit_comments: bool = False,
-        max_enum_members: int = 0,
+        max_enum_members: int = MAX_ENUM_MEMBERS_DEFAULT,
         layout: Layouts | None = None,
         type_parameter_delimiter: str = "-",
     ) -> None:

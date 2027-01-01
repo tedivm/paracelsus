@@ -498,3 +498,25 @@ def test_graph_max_enum_members(package_path: Path, config_line: str, cli_args: 
 
     assert result.exit_code == 0, result.output
     assert expected in result.stdout
+
+
+def test_inject_max_enum_members(package_path: Path):
+    """The limit reaches diagrams injected into markdown files."""
+    readme = package_path / "README.md"
+    readme.write_text("<!-- BEGIN_SQLALCHEMY_DOCS -->\n<!-- END_SQLALCHEMY_DOCS -->\n")
+
+    result = runner.invoke(
+        app,
+        [
+            "inject",
+            str(readme),
+            "example.enums:metadata",
+            "--python-dir",
+            str(package_path),
+            "--max-enum-members",
+            "10",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert 'ENUM status "values: draft, review, published, archived"' in readme.read_text()

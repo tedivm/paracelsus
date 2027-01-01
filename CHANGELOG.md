@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Fix `max_enum_members` handling in Mermaid diagrams so enum values honor the option and the documented default of `3`, including clean truncation at `1`; set `max_enum_members = 0` to omit them ([#72](https://github.com/tedivm/paracelsus/pull/72)) (otavioturatti)
+
 ## [0.16.2] - 2026-12-30
 
 ### Fixed

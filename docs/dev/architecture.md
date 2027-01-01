@@ -279,7 +279,7 @@ Paracelsus does not define its own database schema. It consumes SQLAlchemy ORM m
 #### `get_graph_string`
 
 - **Defined in:** `paracelsus/graph.py`
-- **Signature:** `get_graph_string(*, base_class_path: str, import_module: list[str], include_tables: set[str], exclude_tables: set[str], python_dir: list[Path], format: str, column_sort: str, omit_comments: bool = False, max_enum_members: int = 0, layout: Layouts | None = None, type_parameter_delimiter: str = "-") -> str`
+- **Signature:** `get_graph_string(*, base_class_path: str, import_module: list[str], include_tables: set[str], exclude_tables: set[str], python_dir: list[Path], format: str, column_sort: str, omit_comments: bool = False, max_enum_members: int = 3, layout: Layouts | None = None, type_parameter_delimiter: str = "-") -> str`
 - **Description:** Core programmatic entry point; imports modules, resolves base class or `MetaData`, applies filters, returns formatted graph string
 
 #### `graph` and `inject`
